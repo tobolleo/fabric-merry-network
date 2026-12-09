@@ -33,7 +33,7 @@ Jiné barvy nepřidávej. Zelená se nepoužívá. Text má kontrast nejméně 4
 
 ## Písmo, rozestupy, tvar
 
-- Geist (`@fontsource-variable/geist`) pro rozhraní, Geist Mono (`@fontsource-variable/geist-mono`) jen pro ID zařízení a hodnoty.
+- Geist (`@fontsource-variable/geist`) pro rozhraní, Geist Mono (`@fontsource-variable/geist-mono`) jen pro ID zařízení a hodnoty. Soubory písma jsou ve `web/fonts/` (latinka a rozšířená latinka, OFL) a servírují se z aplikace, ne z Google Fonts.
 - Velikosti / řádkování: 12/16, 13/20, 14/20, 16/24, 20/28, 28/36. Základ panelů je 13 až 14. Váhy 400, 500, 600.
 - Rozestupy v násobcích 4: 4, 8, 12, 16, 24, 32, 48.
 - Zaoblení 8 (prvky), 10, 12 (panely). Okraj 1 px, žádné stíny. Výška ovládacích prvků 32 px.
@@ -121,6 +121,11 @@ Lišta Ladění leží vlevo přes město. Otevření ji neodsouvá.
   kliknout a nemá štítek.
 - Budova s `kind: null` je volná parcela (čárkovaný obrys). Když backend posadí zařízení na její id, postaví se na ní budova
   podle typu zařízení. Volné parcely jsou v okrscích Předměstí a Sklady.
+- Načítání je divadlo: sametová opona s jantarovým lemem a draperií. V mezeře opony svítí Krampusovy oči, rozhlížejí se
+  a mrkají, drápy bubnují na okraj opony. Opona se podle skutečného načítání pootevírá, postup ukazuje girlanda.
+  Finále (3 s): rozsvítí se reflektor, opona se rozevře a za ní stojí velký Krampus (78 % výšky okna), nakloní hlavu,
+  mrkne na nás s jiskrou u oka, přikrčí se a propadne pod jeviště, opona se rozjede a pod ní se staví město.
+  Klik nebo Esc čekání zkrátí, další Esc přeskočí finále, při omezeném pohybu se nepřehraje (`web/src/loader.js`).
 - Při načtení kamera najede z celé krajiny na síť. Během otáčení se les kreslí zjednodušeně a po dotočení plně.
 Vrstvy odspodu: zem (SVG), záře a pulsy v kabelech (HTML), budovy a cedule okrsků (SVG), postavy, štítky (HTML), Santa, sníh.
 Co se hýbe pořád, je v HTML: trvalá animace uvnitř SVG by každý snímek překreslila celé město.

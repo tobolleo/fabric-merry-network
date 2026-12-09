@@ -4,9 +4,15 @@
 import { createCity } from "./city.js";
 import * as data from "./data.js";
 import { evaluate } from "./engine.js";
+import { createLoader } from "./loader.js";
 import { ICONS, STATE_NAMES } from "./theme.js";
 
 const $ = (id) => document.getElementById(id);
+// Načítací obrazovka se soby běží od první chvíle. Lišta ukazuje skutečné kroky níž.
+// Město se začne stavět, až Santa zvedne oponu.
+const loader = createLoader($("loader"), { onReveal: () => city.start() });
+loader.progress(0.1);
+const CHARACTERS = ["elf-idle", "elf-walk", "elf-hammer", "elf-cheer", "krampus", "krampus-no-chain", "gift", "santa-flight"];
 const STATES = ["up", "degraded", "down", "impacted", "unknown"];
 const COUNT_WORDS = { up: "up", degraded: "degraded", down: "down", impacted: "affected", unknown: "unknown" };
 const LEGEND = {
@@ -21,6 +27,7 @@ const [map, spec] = await Promise.all([
   fetch("/map.json").then((r) => r.json()),
   fetch("/buildings.spec.json").then((r) => r.json()),
 ]);
+loader.progress(0.35);
 
 const ui = { snapshot: null, selected: null, openIncident: null, legend: false, error: null, busy: false, debug: [], fixing: null, debugOpen: false, debugQuery: "" };
 const MONITOR_STATES = ["up", "down"];
@@ -28,6 +35,7 @@ const MONITOR_STATES = ["up", "down"];
 const REPAIR_MS = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2400;
 const GUIDE_KEY = "northpole-guide-seen";
 const city = createCity($("city"), map, spec, {
+  holdIntro: true,
   onPick: select,
   onReady: showGuide,
   // Vyhnat Krampuse = opravit zdroj, stejná cesta jako Opravit v Ladění.
@@ -369,5 +377,22 @@ $("santa").addEventListener("animationend", () => {
 });
 
 await refresh();
-scheduleSanta(4000);
+loader.progress(0.7);
+// Kresby postav se načtou dopředu, aby Krampus ani skřítci při prvním objevení neprobliknuli.
+const timeout = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+await Promise.race([
+  Promise.all(
+    CHARACTERS.map((name) => {
+      const image = new Image();
+      image.src = `/characters/${name}.svg`;
+      return image.decode().catch(() => {});
+    }),
+  ),
+  timeout(2500),
+]);
+loader.progress(0.9);
+await Promise.race([document.fonts.ready, timeout(1500)]);
+loader.progress(1);
+// Ve finále načítání už Santa jednou přeletěl, první pravidelný přelet nad městem přijde až za chvíli.
+scheduleSanta(25000);
 data.watch(refresh);

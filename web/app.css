@@ -88,6 +88,109 @@ code { font-family: var(--np-font-mono); font-size: var(--np-text-12); line-heig
     radial-gradient(circle at 230px 430px, #F2F6FF 2.2px, transparent 3.4px);
 }
 
+/* Načítání jako divadlo. --p je postup 0 až 1: opona se podle něj pootevírá a v mezeře svítí Krampusovy oči.
+   Velký Krampus a oči v mezeře mají stejný rámeček, takže oči sedí přesně tam, kde je pak má on. */
+.loader { position: fixed; inset: 0; z-index: 50; overflow: hidden; }
+.backdrop { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 70% at 50% 62%, var(--np-night-1), var(--np-night-0)); }
+.kr, .peek {
+  position: absolute; left: 50%; bottom: -2vh; height: min(78vh, 760px); aspect-ratio: 240 / 300;
+  transform: translateX(-50%); overflow: visible; pointer-events: none;
+}
+.kr { z-index: 2; opacity: 0; transform-origin: 50% 100%; will-change: transform; }
+.kr .ch-headsway { transform-origin: 120px 130px; }
+.kr .ch-tail { transform-origin: 158px 214px; }
+.kr .ch-arm { transform-origin: 74px 130px; }
+.kr .ch-tongue { transform-origin: 120px 124px; }
+.kr .kr-eye-right { transform-origin: 133px 92px; }
+.kr .kr-wink { opacity: 0; }
+.kr .kr-spark { transform-origin: 156px 78px; transform: scale(0); }
+.peek { z-index: 4; opacity: 0; animation: np-appear 0.6s ease 0.3s forwards; }
+.peek-look { animation: np-peek-look 5.2s ease-in-out infinite; }
+.peek-eye { animation: np-peek-blink 3.7s infinite; }
+.peek-eye.l { transform-origin: 107px 92px; }
+.peek-eye.r { transform-origin: 133px 92px; animation-delay: 0.04s; }
+.curtain {
+  position: absolute; top: 0; bottom: 0; width: 50%; z-index: 3; will-change: transform;
+  background:
+    linear-gradient(180deg, rgb(10 15 28 / 0) 55%, rgb(10 15 28 / 0.55)),
+    repeating-linear-gradient(90deg, #1A2440 0, #2B3B66 26px, #1A2440 52px);
+}
+/* Jantarový lem se třásněmi na spodní hraně opony. */
+.curtain::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 26px;
+  background: linear-gradient(var(--np-amber), var(--np-amber)) 0 0 / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, #C98F3A 0 3px, transparent 3px 7px) 0 6px / 100% 20px no-repeat;
+}
+.curtain.left { left: 0; transform: translateX(calc(-3% - var(--p, 0) * 4%)); box-shadow: 10px 0 24px rgb(0 0 0 / 0.45); }
+.curtain.right { right: 0; transform: translateX(calc(3% + var(--p, 0) * 4%)); box-shadow: -10px 0 24px rgb(0 0 0 / 0.45); }
+/* Drápy svírají okraj levé opony a netrpělivě bubnují. */
+.claws { position: absolute; right: -16px; top: 56%; width: 36px; height: auto; opacity: 0; animation: np-appear 0.5s ease 0.9s forwards; }
+.claws path { animation: np-drum 1.5s ease-in-out infinite; }
+.claws path:nth-of-type(2) { animation-delay: 0.12s; }
+.claws path:nth-of-type(3) { animation-delay: 0.24s; }
+.valance {
+  position: absolute; top: 0; left: 0; right: 0; height: 84px; z-index: 5; will-change: transform;
+  background: linear-gradient(#202D52, #26355F);
+}
+/* Obloučky draperie a jantarové střapce. */
+.valance::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 84px; height: 34px;
+  background:
+    radial-gradient(circle at 50% 0, #26355F 33px, transparent 34px) 0 -6px / 80px 40px repeat-x,
+    radial-gradient(circle at 50% 50%, var(--np-amber) 5px, transparent 6px) 0 14px / 80px 20px repeat-x;
+}
+/* Reflektor se rozsvítí až ve finále: kužel za Krampusem a světlo na podlaze. */
+.spot {
+  position: absolute; left: 50%; top: 0; bottom: 0; width: min(96vh, 920px); z-index: 1; opacity: 0; transform: translateX(-50%);
+  background: linear-gradient(rgb(255 182 72 / 0), rgb(255 182 72 / 0.13));
+  clip-path: polygon(43% 0, 57% 0, 100% 100%, 0 100%);
+}
+.spot::after {
+  content: ""; position: absolute; left: 10%; right: 10%; bottom: -50px; height: 120px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 182 72 / 0.3), rgb(255 182 72 / 0.08) 70%, transparent);
+}
+.loader-foot { position: absolute; left: 0; right: 0; bottom: 44px; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+/* Girlanda: žárovky se rozsvěcují postupně a měkce nabíhají. */
+.garland { display: flex; gap: 22px; padding-top: 6px; border-top: 2px solid var(--np-night-4); }
+.garland span {
+  position: relative; width: 12px; height: 16px; border-radius: 50% 50% 45% 45%; background: var(--np-night-3);
+  transform: scale(0.88); transition: background 0.5s ease, transform 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.garland span::before { content: ""; position: absolute; left: 3px; top: -6px; width: 6px; height: 5px; border-radius: 1px; background: var(--np-night-4); }
+.garland span::after {
+  content: ""; position: absolute; left: -12px; top: -10px; width: 36px; height: 36px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, rgb(255 182 72 / 0.55), transparent); transition: opacity 0.6s ease;
+}
+.garland span:nth-child(odd) { margin-top: 6px; }
+.garland span.on { background: var(--np-amber); transform: scale(1); }
+.garland span.on::after { opacity: 1; animation: np-bulb 2.4s ease-in-out infinite; }
+.garland span.on:nth-child(3n)::after { animation-delay: -0.8s; }
+.garland span.on:nth-child(3n + 1)::after { animation-delay: -1.6s; }
+.loader-caption { margin: 4px 0 0; font-size: var(--np-text-14); line-height: var(--np-leading-14); font-weight: 500; color: var(--np-night-6); }
+.loader-skip { margin: 0; font-size: var(--np-text-12); line-height: var(--np-leading-12); color: var(--np-night-5); }
+
+/* Finále jako jedna choreografie na 3 s, všechny části sdílejí stejnou časovou osu:
+   0,0 s rozsvítí se reflektor a opona se pootevře, za ní stojí velký Krampus; 0,85 s nakloní hlavu,
+   1,15 s mrkne a u oka blýskne jiskra; 1,75 s se přikrčí, vyskočí a do 2,4 s se propadne pod jeviště;
+   2,0 s se opona rozjede a draperie zvedne, od 2,25 s mizí tma za ním a pod ní se staví město. */
+.loader.done { pointer-events: none; }
+.loader.done .backdrop { animation: np-kr-backdrop 3s linear forwards; }
+.loader.done .spot { animation: np-kr-spot 3s linear forwards; }
+.loader.done .peek { opacity: 1; animation: np-fade-out 0.2s ease 0.1s forwards; }
+.loader.done .claws { opacity: 1; animation: np-fade-out 0.15s ease forwards; }
+.loader.done .kr { animation: np-kr 3s linear forwards; }
+.loader.done .kr .ch-headsway { animation: np-kr-head 3s linear forwards; }
+.loader.done .kr .ch-arm { animation: np-kr-arm 3s linear forwards; }
+.loader.done .kr .ch-tongue { animation: np-kr-tongue 3s linear forwards; }
+.loader.done .kr .ch-tail { animation: np-kr-tail 0.8s ease-in-out infinite alternate; }
+.loader.done .kr .kr-eye-right { animation: np-kr-eye 3s linear forwards; }
+.loader.done .kr .kr-wink { animation: np-kr-wink 3s linear forwards; }
+.loader.done .kr .kr-spark { animation: np-kr-spark 3s linear forwards; }
+.loader.done .curtain.left { animation: np-curtain-left 3s linear forwards; }
+.loader.done .curtain.right { animation: np-curtain-right 3s linear forwards; }
+.loader.done .valance { animation: np-kr-valance 3s linear forwards; }
+.loader.done .loader-foot { animation: np-fade-out 0.4s ease forwards; }
+
 /* Santa letí nad městem, dokud není pravděpodobný zdroj incidentu. Při incidentu odletí. */
 .santa { position: absolute; left: 0; top: 0; width: 300px; pointer-events: none; display: none; will-change: transform; }
 .santa.flying { display: block; animation: np-fly 16s linear 1; }
@@ -343,6 +446,83 @@ code { font-family: var(--np-font-mono); font-size: var(--np-text-12); line-heig
 @keyframes np-glow { 0%, 100% { opacity: 1; } 35% { opacity: 0.62; } 52% { opacity: 0.85; } 70% { opacity: 0.55; } }
 @keyframes np-chain { to { stroke-dashoffset: -15; } }
 @keyframes np-ring { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.6, 2); opacity: 0; } }
+@keyframes np-bulb { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+@keyframes np-fade-out { to { opacity: 0; } }
+/* Oči v mezeře opony se rozhlížejí a občas mrknou. */
+@keyframes np-peek-look {
+  0%, 28% { transform: translateX(0); }
+  36%, 58% { transform: translateX(-4px); }
+  66%, 86% { transform: translateX(4px); }
+  94%, 100% { transform: translateX(0); }
+}
+@keyframes np-peek-blink {
+  0%, 88% { transform: scaleY(1); }
+  91% { transform: scaleY(0.08); }
+  95%, 100% { transform: scaleY(1); }
+}
+@keyframes np-drum { 0%, 60%, 100% { transform: translateX(0); } 30% { transform: translateX(-2px); } }
+/* Časová osa finále: 1 % = 30 ms. */
+@keyframes np-kr {
+  0% { opacity: 0; transform: translateX(-50%) translateY(3%) scale(0.96); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
+  5% { opacity: 1; }
+  27% { transform: translateX(-50%) translateY(0) scale(1); }
+  58% { transform: translateX(-50%) translateY(0) scale(1); animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); }
+  63% { transform: translateX(-50%) translateY(1.5%) scale(1.04, 0.95); animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
+  68% { transform: translateX(-50%) translateY(-5%) scale(0.97, 1.04); animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.5); }
+  79%, 100% { opacity: 1; transform: translateX(-50%) translateY(115%) scale(1); }
+}
+@keyframes np-kr-head {
+  0%, 28% { transform: rotate(0); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  37% { transform: rotate(-8deg); }
+  53% { transform: rotate(-8deg); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+  60% { transform: rotate(4deg); animation-timing-function: ease-in-out; }
+  67%, 100% { transform: rotate(0); }
+}
+@keyframes np-kr-arm {
+  0%, 28% { transform: rotate(0); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  37% { transform: rotate(30deg); animation-timing-function: ease-in-out; }
+  42% { transform: rotate(20deg); animation-timing-function: ease-in-out; }
+  47% { transform: rotate(30deg); animation-timing-function: ease-in-out; }
+  53% { transform: rotate(22deg); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+  62%, 100% { transform: rotate(0); }
+}
+@keyframes np-kr-tongue {
+  0%, 30% { transform: rotate(0); }
+  36% { transform: rotate(9deg); }
+  42% { transform: rotate(-7deg); }
+  48% { transform: rotate(5deg); }
+  54%, 100% { transform: rotate(0); }
+}
+@keyframes np-kr-tail { from { transform: rotate(-6deg); } to { transform: rotate(9deg); } }
+@keyframes np-kr-eye {
+  0%, 38% { transform: scaleY(1); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5); }
+  41% { transform: scaleY(0.05); }
+  52% { transform: scaleY(0.05); animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
+  55%, 100% { transform: scaleY(1); }
+}
+@keyframes np-kr-wink { 0%, 40% { opacity: 0; } 41.5%, 51% { opacity: 1; } 53%, 100% { opacity: 0; } }
+@keyframes np-kr-spark {
+  0%, 40% { transform: scale(0) rotate(0); animation-timing-function: cubic-bezier(0.3, 1.6, 0.5, 1); }
+  46% { transform: scale(1.15) rotate(30deg); }
+  52% { transform: scale(0.9) rotate(60deg); animation-timing-function: ease-in; }
+  58%, 100% { transform: scale(0) rotate(100deg); }
+}
+/* Reflektor nabíhá jako stará žárovka: bliknutí a pak plné světlo. */
+@keyframes np-kr-spot { 0% { opacity: 0; } 3% { opacity: 1; } 5% { opacity: 0.3; } 8%, 65% { opacity: 1; } 77%, 100% { opacity: 0; } }
+@keyframes np-kr-backdrop { 0%, 75% { opacity: 1; } 94%, 100% { opacity: 0; } }
+@keyframes np-curtain-left {
+  0% { transform: translateX(-7%); animation-timing-function: cubic-bezier(0.55, 0, 0.25, 1); }
+  27% { transform: translateX(-38%); animation-timing-function: ease-in-out; }
+  66% { transform: translateX(-40%); animation-timing-function: cubic-bezier(0.6, 0, 0.2, 1); }
+  100% { transform: translateX(-104%); }
+}
+@keyframes np-curtain-right {
+  0% { transform: translateX(7%); animation-timing-function: cubic-bezier(0.55, 0, 0.25, 1); }
+  27% { transform: translateX(38%); animation-timing-function: ease-in-out; }
+  66% { transform: translateX(40%); animation-timing-function: cubic-bezier(0.6, 0, 0.2, 1); }
+  100% { transform: translateX(104%); }
+}
+@keyframes np-kr-valance { 0%, 72% { transform: translateY(0); animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1); } 96%, 100% { transform: translateY(-140%); } }
 @keyframes np-draw { to { stroke-dashoffset: 0; } }
 @keyframes np-appear { from { opacity: 0; } to { opacity: 1; } }
 @keyframes np-fly { from { transform: translate(-320px, 22vh); } to { transform: translate(110vw, 2vh); } }
@@ -354,6 +534,7 @@ code { font-family: var(--np-font-mono); font-size: var(--np-text-12); line-heig
   .halo-red, .bld[data-state="degraded"] .v-up .win, .glow > div, .chain-links, .shackle, .chain.enter, .cable.enter polyline { animation: none; }
   .cable.enter polyline { stroke-dashoffset: 0; }
   .expel, .expel::before { animation: none; }
+  .loader { display: none; }
   .glow { transition: none; }
   .snow, .santa { display: none; }
 }

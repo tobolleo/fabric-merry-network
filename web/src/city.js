@@ -505,7 +505,8 @@ function withBackWindows(spec) {
   return { ...spec, buildings };
 }
 
-export function createCity(svg, map, rawSpec, { onPick, onReady, onExpel }) {
+export function createCity(svg, map, rawSpec, { onPick, onReady, onExpel, holdIntro = false }) {
+  let holding = holdIntro; // stavba města počká na start(), třeba až se zvedne opona načítání
   const spec = withBackWindows(rawSpec);
   const buildingsById = new Map(map.buildings.map((b) => [b.id, b]));
   const minX = Math.min(...map.slabs.map((s) => s.x));
@@ -1042,7 +1043,7 @@ export function createCity(svg, map, rawSpec, { onPick, onReady, onExpel }) {
         revealed.add(d.id);
         if (!interacting) applyState();
         if (i === order.length - 1) setTimeout(finish, 500);
-      }, 200 + i * BUILD_STEP_MS);
+      }, 200 + i * Math.min(BUILD_STEP_MS, 3800 / order.length));
     });
   }
 
@@ -1068,7 +1069,7 @@ export function createCity(svg, map, rawSpec, { onPick, onReady, onExpel }) {
       applyState();
     }
     knownLinks = new Set(links.map((d) => d.id));
-    if (!introStarted) intro();
+    if (!introStarted && !holding) intro();
     syncActors();
   }
 
@@ -1184,6 +1185,12 @@ export function createCity(svg, map, rawSpec, { onPick, onReady, onExpel }) {
 
   return {
     update,
+    /** Spustí úvodní stavbu města (najetí kamery a vyrůstání budov). */
+    start() {
+      holding = false;
+      if (snapshot && !introStarted) intro();
+      else if (!snapshot) applyCamera();
+    },
     showGuide: (id, text) => actors.showGuide(id, text),
     hideGuide: () => actors.hideGuide(),
     rotate(deg) {

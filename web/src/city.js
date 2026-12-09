@@ -1,6 +1,6 @@
 // Město jako izometrické SVG. Geometrie budov je z buildings.spec.json (kvádry, hranoly, kužely),
 // pozice ze statické mapy (map.json). Při změně stavu se nic nepřestavuje: mění se jen data-state
-// a průhlednost předkreslených variant, takže kaskádu zhasínání dělá CSS přes transition-delay.
+// a průhlednost předkreslených variant. Živé zhasínání přichází ze serveru, město ho jen překreslí.
 
 import { CABLE, COLORS, GRID, ICONS, STATE_PALETTE, TIMING, labelAlwaysVisible } from "./theme.js";
 
@@ -203,8 +203,9 @@ export function createCity(svg, map, spec, { onPick }) {
     const placed = snapshot.devices.filter((d) => buildingsById.has(d.buildingId));
     const deviceBuilding = new Map(placed.map((d) => [d.id, buildingsById.get(d.buildingId)]));
 
+    const links = snapshot.dependencies ?? [];
     const cableLayer = el("g", { class: "cables" });
-    for (const dep of snapshot.dependencies) {
+    for (const dep of links) {
       const from = deviceBuilding.get(dep.parentId);
       const to = deviceBuilding.get(dep.childId);
       if (!from || !to) continue;
@@ -284,7 +285,7 @@ export function createCity(svg, map, spec, { onPick }) {
   function update(snapshot, selectedId) {
     const next = JSON.stringify([
       snapshot.devices.map((d) => [d.id, d.buildingId, d.nickname]),
-      snapshot.dependencies.map((d) => d.id),
+      (snapshot.dependencies ?? []).map((d) => d.id),
     ]);
     if (next !== signature) {
       build(snapshot);
@@ -294,8 +295,9 @@ export function createCity(svg, map, spec, { onPick }) {
     // Zhasíná se od zdroje dolů podle depth. Po opravě se rozsvítí stejnou vlnou, proto si hloubku pamatujeme.
     const delays = new Map();
     for (const d of snapshot.devices) {
-      const depth = d.effective === "impacted" ? d.depth : (lastDepth.get(d.id) ?? 0);
-      lastDepth.set(d.id, d.effective === "impacted" ? d.depth : 0);
+      const stored = Number.isInteger(d.depth) ? d.depth : 0;
+      const depth = d.effective === "impacted" ? stored : (lastDepth.get(d.id) ?? 0);
+      lastDepth.set(d.id, d.effective === "impacted" ? stored : 0);
       delays.set(d.id, `${Math.min(depth, TIMING.maxCascadeSteps) * TIMING.cascadeStepMs}ms`);
     }
 

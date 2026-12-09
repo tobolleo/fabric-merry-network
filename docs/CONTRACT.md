@@ -1,10 +1,10 @@
 # Kontrakt
 
-Dohodnuto 2026-12-09. `effective` se počítá při čtení z vlastního stavu a z rodičů. Incidenty se neukládají a statická mapa v repu není. Těchto pravidel se má držet implementace.
+Dohodnuto 2026-12-09. Mapa ukazuje jen stav budov. `effective` je uložený v `observations` a worker ho posouvá po jednom skoku. Vazby a diagnóza na mapu nejdou. Těchto pravidel se má držet implementace.
 
-Vlastní stav je teď jen `up` nebo `down`. `degraded` a `unknown` se nepoužívají a `POST /api/events` je odmítne. `impacted` zůstává: to je dopočítaný stav dítěte, ne vlastní hlášení.
+Vlastní stav je teď jen `up` nebo `down`. `degraded` a `unknown` se nepoužívají a `POST /api/events` je odmítne. `impacted` zůstává: to je stav dítěte, ne vlastní hlášení.
 
-Frontend kreslí podle `effective`. Veřejné čtení (`GET /api/devices`, `GET /api/devices/:id`, `GET /api/topology`, odpověď `POST /api/events`) pole `observed` neobsahuje. `effective` je `up`, `down` (zdroj) nebo `impacted` (dítě, kterému už nezbyl živý rodič). Počítá se při čtení, do `observations` se nezapisuje.
+Frontend kreslí podle uloženého `effective`. Veřejné čtení (`GET /api/devices`, `GET /api/devices/:id`, `GET /api/topology`, odpověď `POST /api/events`) neobsahuje `observed` ani závislosti. `effective` je `up`, `down` nebo `impacted`.
 
 Admin čtení, které mapa nepoužívá, vrací oba stavy: `GET /api/admin/devices`, `GET /api/admin/devices/:id`, `GET /api/admin/topology`. Přihlášení na něm není.
 
@@ -62,13 +62,13 @@ Každé zařízení má právě jednu vazbu na id budovy. Jedna budova patří j
 
 Závislosti zůstávají v tabulce `dependencies`, mezi zařízeními. Čára na mapě spojuje budovy těch dvou zařízení.
 
-`GET /api/devices` vrátí seznam. Každé zařízení nese `buildingId`, pozorovaný stav a své závislosti na rodiče. `GET /api/devices/:id` vrátí jedno. `GET /api/topology` vrátí totéž plus plochý seznam všech závislostí. Frontend podle `buildingId` zařízení posadí na budovu a podle stavu ho vykreslí.
+`GET /api/devices` vrátí seznam. Každé zařízení nese `buildingId` a `effective`. `GET /api/devices/:id` vrátí jedno. `GET /api/topology` vrátí zařízení a součet stavů. Vazby v těchto odpovědích nejsou. Frontend podle `buildingId` zařízení posadí na budovu a podle `effective` ho vykreslí.
 
 `POST /api/devices` zařízení přidá, založí vazbu na volnou budovu a nastaví pozorovaný stav `up`. `DELETE /api/devices/:id` smaže zařízení včetně vazby, závislostí a pozorování. `PATCH /api/devices/:id` mění `name`, `nickname`, `type`, `segment` nebo `buildingId`. Id a pozorovaný stav se tudy nemění.
 
-`POST /api/events` s `{ deviceId, observed }` je jediný zápis vlastního stavu. `observed` je jen `up` nebo `down`. Rozbít pošle `down`, opravit `up`. Zapíše se jen řádek v `observations`. Ostatní zařízení v databázi zůstávají, jak byla. `POST /api/simulator/reset` nastaví všem vlastní stav `up`.
+`POST /api/events` s `{ deviceId, observed }` je jediný zápis vlastního stavu. `observed` je jen `up` nebo `down`. Rozbít pošle `down`, opravit `up`. Zapíše se jen řádek toho zařízení a hned jeho `effective`. Ostatní `observed` se nemění. Worker, který zná vazby, pak každou sekundu posune `effective` sousedů o jeden skok podle uloženého stavu rodičů. Skupina drží, když je aspoň jeden rodič `effective = up`. `POST /api/simulator/reset` nastaví všem `observed` i `effective` na `up`.
 
-Veřejná topologie přidává `depth`, `isRootCause`, `blamedRoots`, `summary` a `incidents`, ať město umí zhasnout a ukázat incident. Incidenty se neukládají, vzniknou při čtení. `observed` v té odpovědi není.
+Veřejná odpověď má `summary` součtů. Nemá vazby, `depth`, `isRootCause` ani incidenty. Ty patří až diagnostice, která na mapě zatím není. Admin čtení vazby dál vrací.
 
 Nové zařízení se na mapě objeví jen tehdy, když zbývá volná budova. Obsazené id zařízení nebo obsazená budova vrací `409`. Nejvýše 200 zařízení. Dokumentace API je na `GET /api/docs`.
 

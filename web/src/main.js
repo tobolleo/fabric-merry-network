@@ -79,7 +79,7 @@ function renderHeader(s) {
   $("counts").innerHTML = STATES.map(
     (st) => `<span class="count">${icon(st)}<strong>${s.summary[st]}</strong><span>${COUNT_WORDS[st]}</span></span>`,
   ).join("");
-  const n = s.incidents.length;
+  const n = (s.incidents ?? []).length;
   $("incident-btn").hidden = n === 0;
   $("incident-btn").innerHTML = `${icon("down")}${plural(n, "incident", "incidenty", "incidentů")}`;
   const live = data.source === "api";
@@ -104,11 +104,12 @@ function incidentText(inc) {
 }
 
 function renderBanner(s) {
+  const incidents = s.incidents ?? [];
   const banner = $("banner");
-  banner.hidden = s.incidents.length === 0;
+  banner.hidden = incidents.length === 0;
   if (banner.hidden) return;
-  const open = ui.selected ? null : (s.incidents.find((i) => i.id === ui.openIncident) ?? s.incidents[0]);
-  banner.innerHTML = s.incidents
+  const open = ui.selected ? null : (incidents.find((i) => i.id === ui.openIncident) ?? incidents[0]);
+  banner.innerHTML = incidents
     .map((inc) => {
       const t = incidentTitle(inc);
       const chip = `<span class="chip ${inc.kind === "out-of-sight" ? "unknown" : "down"}">${icon(inc.kind === "out-of-sight" ? "unknown" : "down")}</span>`;
@@ -141,13 +142,15 @@ function deviceNote(d, s) {
   if (d.isRootCause) return "pravděpodobný zdroj incidentu";
   if (d.suspect) return "podezřelé, zařízení nad ním není vidět";
   if (d.effective === "impacted") {
+    if (!d.blamedRoots?.length) return "nedostupné";
     const roots = d.blamedRoots.map((id) => esc(byId(id).nickname)).join(", ");
     return d.masked ? `hlásí výpadek, vysvětluje ho ${roots}` : `samo běží, čeká na ${roots}`;
   }
   if (d.effective === "unknown") return "stav nevíme";
   if (d.effective === "degraded") return "odpovídá s chybami";
-  if (s.incidents.some((i) => i.survivedByRedundancy.includes(d.id))) return "běží díky redundanci";
-  return "bez incidentu";
+  if (d.effective === "down") return "neodpovídá";
+  if ((s.incidents ?? []).some((i) => i.survivedByRedundancy.includes(d.id))) return "běží díky redundanci";
+  return "v provozu";
 }
 
 function renderDetail(s) {
@@ -156,18 +159,19 @@ function renderDetail(s) {
   panel.hidden = !d;
   if (!d) return;
   const building = spec.buildings[map.buildings.find((b) => b.id === d.buildingId)?.kind ?? d.type];
+  const dependencies = d.dependencies ?? [];
   const groupSize = new Map();
-  for (const dep of d.dependencies) {
+  for (const dep of dependencies) {
     if (dep.redundancyGroup) groupSize.set(dep.redundancyGroup, (groupSize.get(dep.redundancyGroup) ?? 0) + 1);
   }
-  const parents = d.dependencies
+  const parents = dependencies
     .map((dep) => {
       const p = byId(dep.parentId);
       const tag = dep.redundancyGroup ? `<span class="tag">stačí 1 z ${groupSize.get(dep.redundancyGroup)}</span>` : "";
       return `<li><button type="button" class="row" data-pick="${esc(p.id)}">${icon(p.effective)}<span>${esc(p.nickname)}</span>${tag}<code>${esc(p.id)}</code></button></li>`;
     })
     .join("");
-  const kids = s.devices.filter((x) => x.dependencies.some((dep) => dep.parentId === d.id)).map((x) => x.id);
+  const kids = s.devices.filter((x) => (x.dependencies ?? []).some((dep) => dep.parentId === d.id)).map((x) => x.id);
   const broken = d.observed != null ? d.observed !== "up" : d.effective === "down";
   panel.innerHTML = `
     <div class="detail-head">
@@ -186,7 +190,7 @@ function renderDetail(s) {
       <div><dt>Efektivní stav</dt><dd>${STATE_NAMES[d.effective]}</dd></div>
       <div><dt>Okrsek</dt><dd>${esc(segmentNames.get(d.segment) ?? d.segment)}</dd></div>
     </dl>
-    ${parents ? `<section><span class="caption">Závisí na · ${d.dependencies.length}</span><ul class="rows">${parents}</ul></section>` : ""}
+    ${parents ? `<section><span class="caption">Závisí na · ${dependencies.length}</span><ul class="rows">${parents}</ul></section>` : ""}
     ${kids.length ? `<section><span class="caption">Závisí na něm · ${kids.length}</span><ul class="rows">${kids.map(row).join("")}</ul></section>` : ""}
     <div class="detail-actions">
       <button type="button" class="btn ${broken ? "primary" : "danger"}" id="action" ${ui.busy ? "disabled" : ""}>${broken ? "Opravit" : "Rozbít"}</button>
@@ -213,7 +217,7 @@ function render() {
   renderBanner(s);
   renderDetail(s);
   renderLegend();
-  $("hint").hidden = Boolean(ui.selected || s.incidents.length);
+  $("hint").hidden = Boolean(ui.selected || (s.incidents ?? []).length);
   city.update(s, ui.selected);
 }
 

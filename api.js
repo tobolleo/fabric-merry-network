@@ -221,75 +221,60 @@ function toDevice(row, dependencies) {
   };
 }
 
-function effectiveStates(rows, dependencyRows) {
-  const indegree = new Map(rows.map((row) => [row.id, 0]));
-  const children = new Map(rows.map((row) => [row.id, []]));
-  const parentsOf = new Map(rows.map((row) => [row.id, []]));
-  for (const dependency of dependencyRows) {
-    if (!indegree.has(dependency.child_id) || !indegree.has(dependency.parent_id)) continue;
-    indegree.set(dependency.child_id, indegree.get(dependency.child_id) + 1);
-    children.get(dependency.parent_id).push(dependency.child_id);
-    parentsOf.get(dependency.child_id).push(dependency);
-  }
+const EFFECTIVE_LOCK = 748219001;
 
-  const queue = [...indegree.keys()].filter((id) => indegree.get(id) === 0).sort();
-  const order = [];
-  const seen = new Set();
-  while (queue.length > 0) {
-    const id = queue.shift();
-    if (seen.has(id)) continue;
-    seen.add(id);
-    order.push(id);
-    for (const child of children.get(id) ?? []) {
-      indegree.set(child, indegree.get(child) - 1);
-      if (indegree.get(child) === 0) queue.push(child);
-    }
-    queue.sort();
+function nextEffective(observed, parentDeps, effectiveById) {
+  const groups = new Map();
+  for (const dependency of parentDeps) {
+    const key = dependency.redundancy_group ?? `required:${dependency.id}`;
+    const parents = groups.get(key) ?? [];
+    parents.push(effectiveById.get(dependency.parent_id));
+    groups.set(key, parents);
   }
-  for (const row of rows) {
-    if (!seen.has(row.id)) order.push(row.id);
-  }
+  const failed = [...groups.values()].some((parents) => parents.every((state) => state !== "up"));
+  if (failed) return "impacted";
+  if (observed === "down") return "down";
+  return "up";
+}
 
-  const observed = new Map(rows.map((row) => [row.id, row.observed]));
-  const effective = new Map();
-  for (const id of order) {
-    const groups = new Map();
-    for (const dependency of parentsOf.get(id) ?? []) {
-      const key = dependency.redundancy_group ?? `required:${dependency.id}`;
-      const parents = groups.get(key) ?? [];
-      parents.push(dependency.parent_id);
-      groups.set(key, parents);
-    }
-    const failedGroups = [...groups.values()].filter((parents) =>
-      parents.every((parent) => effective.get(parent)?.effective !== "up"),
-    );
-    let state = "up";
-    let blamedRoots = [];
-    let isRootCause = false;
-    if (failedGroups.length > 0) {
-      state = "impacted";
-      const blamed = new Set();
-      for (const parents of failedGroups) {
-        for (const parent of parents) {
-          const parentState = effective.get(parent);
-          if (parentState?.effective === "down") blamed.add(parent);
-          else (parentState?.blamedRoots ?? []).forEach((root) => blamed.add(root));
-        }
-      }
-      blamedRoots = [...blamed];
-      isRootCause = false;
-    } else if (observed.get(id) === "down") {
-      state = "down";
-      blamedRoots = [id];
-      isRootCause = true;
-    }
-    const depth = (parentsOf.get(id) ?? []).reduce((furthest, dependency) => {
-      const parentState = effective.get(dependency.parent_id);
-      return parentState ? Math.max(furthest, parentState.depth + 1) : furthest;
-    }, 0);
-    effective.set(id, { effective: state, depth, isRootCause, blamedRoots, masked: state === "impacted" && observed.get(id) === "down" });
+async function advanceEffective(client) {
+  const observations = await client.query("SELECT device_id, observed, effective FROM observations");
+  const dependencies = await client.query(
+    "SELECT id, child_id, parent_id, redundancy_group FROM dependencies",
+  );
+  const effective = new Map(observations.rows.map((row) => [row.device_id, row.effective]));
+  const parentsOf = new Map(observations.rows.map((row) => [row.device_id, []]));
+  for (const dependency of dependencies.rows) {
+    parentsOf.get(dependency.child_id)?.push(dependency);
   }
-  return effective;
+  let changed = 0;
+  for (const row of observations.rows) {
+    const next = nextEffective(row.observed, parentsOf.get(row.device_id) ?? [], effective);
+    if (next === row.effective) continue;
+    await client.query("UPDATE observations SET effective = $1 WHERE device_id = $2", [next, row.device_id]);
+    changed += 1;
+  }
+  return changed;
+}
+
+async function writeOwnEffective(client, deviceId) {
+  const observations = await client.query("SELECT device_id, observed, effective FROM observations");
+  const dependencies = await client.query(
+    "SELECT id, parent_id, redundancy_group FROM dependencies WHERE child_id = $1",
+    [deviceId],
+  );
+  const own = observations.rows.find((row) => row.device_id === deviceId);
+  const effective = new Map(observations.rows.map((row) => [row.device_id, row.effective]));
+  const next = nextEffective(own.observed, dependencies.rows, effective);
+  await client.query("UPDATE observations SET effective = $1 WHERE device_id = $2", [next, deviceId]);
+}
+
+/** One hop. Uses the effective values already stored, so children move on the next tick. */
+export async function propagateEffective(pool) {
+  return withTransaction(pool, async (client) => {
+    await client.query("SELECT pg_advisory_xact_lock($1::bigint)", [EFFECTIVE_LOCK]);
+    return advanceEffective(client);
+  });
 }
 
 function presentDevice(device, admin) {
@@ -300,55 +285,23 @@ function presentDevice(device, admin) {
     type: device.type,
     segment: device.segment,
     buildingId: device.buildingId,
-    effective: device.effective.effective,
-    depth: device.effective.depth,
-    isRootCause: device.effective.isRootCause,
-    blamedRoots: device.effective.blamedRoots,
-    masked: device.effective.masked,
-    dependencies: device.dependencies,
+    effective: device.effective,
   };
   if (!admin) return view;
-  return { ...view, observed: device.observed, observedAt: device.observedAt };
-}
-
-function incidentsFor(devices) {
-  return devices.filter((device) => device.isRootCause).map((root) => {
-    const impacted = devices
-      .filter((device) => device.effective === "impacted" && device.blamedRoots.includes(root.id))
-      .map((device) => device.id);
-    const hit = new Set([root.id, ...impacted]);
-    const survivedByRedundancy = devices
-      .filter((device) => device.effective !== "impacted" && !hit.has(device.id))
-      .filter((device) => {
-        const groups = new Map();
-        for (const dependency of device.dependencies) {
-          if (!dependency.redundancyGroup) continue;
-          const parents = groups.get(dependency.redundancyGroup) ?? [];
-          parents.push(dependency.parentId);
-          groups.set(dependency.redundancyGroup, parents);
-        }
-        return [...groups.values()].some((parents) => parents.some((parent) => hit.has(parent)));
-      })
-      .map((device) => device.id);
-    return {
-      id: `inc-${root.id}`,
-      kind: "source",
-      rootCause: root.id,
-      suspects: [],
-      impacted,
-      survivedByRedundancy,
-      evidence: [root.id],
-      inference: impacted,
-    };
-  });
+  return {
+    ...view,
+    observed: device.observed,
+    observedAt: device.observedAt,
+    dependencies: device.dependencies,
+  };
 }
 
 function presentTopology(topology, admin) {
   const devices = topology.devices.map((device) => presentDevice(device, admin));
-  const incidents = incidentsFor(devices);
-  const summary = { up: 0, degraded: 0, down: 0, impacted: 0, unknown: 0, activeIncidents: incidents.length };
+  const summary = { up: 0, degraded: 0, down: 0, impacted: 0, unknown: 0 };
   for (const device of devices) summary[device.effective] += 1;
-  return { devices, dependencies: topology.dependencies, incidents, summary };
+  if (!admin) return { devices, summary };
+  return { devices, dependencies: topology.dependencies, summary };
 }
 
 function toDependency(row) {
@@ -363,7 +316,7 @@ function toDependency(row) {
 async function loadTopology(db) {
   const devices = await db.query(
     `SELECT d.id, d.name, d.nickname, d.type, d.segment,
-            b.building_id, o.observed, o.observed_at
+            b.building_id, o.observed, o.observed_at, o.effective
      FROM devices AS d
      JOIN device_buildings AS b ON b.device_id = d.id
      JOIN observations AS o ON o.device_id = d.id
@@ -380,11 +333,10 @@ async function loadTopology(db) {
     list.push(row);
     byChild.set(row.child_id, list);
   }
-  const verdict = effectiveStates(devices.rows, dependencies.rows);
   return {
     devices: devices.rows.map((row) => ({
       ...toDevice(row, byChild.get(row.id) ?? []),
-      effective: verdict.get(row.id),
+      effective: row.effective,
     })),
     dependencies: dependencies.rows.map(toDependency),
   };
@@ -478,17 +430,21 @@ async function updateDevice(pool, id, patch) {
 }
 
 async function recordEvent(pool, event) {
-  const updated = await pool.query(
-    `UPDATE observations
-     SET observed = $1,
-         observed_at = now(),
-         source = $2,
-         message = COALESCE($3, message)
-     WHERE device_id = $4`,
-    [event.observed, event.source, event.message, event.deviceId],
-  );
-  if (updated.rowCount === 0) throw httpError(404, "Zařízení neexistuje");
-  return loadTopology(pool);
+  return withTransaction(pool, async (client) => {
+    await client.query("SELECT pg_advisory_xact_lock($1::bigint)", [EFFECTIVE_LOCK]);
+    const updated = await client.query(
+      `UPDATE observations
+       SET observed = $1,
+           observed_at = now(),
+           source = $2,
+           message = COALESCE($3, message)
+       WHERE device_id = $4`,
+      [event.observed, event.source, event.message, event.deviceId],
+    );
+    if (updated.rowCount === 0) throw httpError(404, "Zařízení neexistuje");
+    await writeOwnEffective(client, event.deviceId);
+    return loadTopology(client);
+  });
 }
 
 function deviceIdFromPath(value) {
@@ -584,10 +540,13 @@ export async function handleApi(request, response, pool, url) {
   }
 
   if (request.method === "POST" && url.pathname === "/api/simulator/reset") {
-    await pool.query(
-      `UPDATE observations
-       SET observed = 'up', observed_at = now(), source = 'reset', message = NULL`,
-    );
+    await withTransaction(pool, async (client) => {
+      await client.query("SELECT pg_advisory_xact_lock($1::bigint)", [EFFECTIVE_LOCK]);
+      await client.query(
+        `UPDATE observations
+         SET observed = 'up', effective = 'up', observed_at = now(), source = 'reset', message = NULL`,
+      );
+    });
     sendJson(response, 200, presentTopology(await loadTopology(pool), false));
     return true;
   }

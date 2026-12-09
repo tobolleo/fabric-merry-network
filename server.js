@@ -4,9 +4,10 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
-import { apiError, handleApi } from "./api.js";
+import { apiError, handleApi, propagateEffective } from "./api.js";
 
 const port = Number(process.env.PORT ?? 8000);
+const propagateMs = 1000;
 const dev = process.env.NODE_ENV !== "production";
 let bootId = String(Date.now());
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -101,6 +102,17 @@ const server = http.createServer(async (request, response) => {
   response.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
   response.end("Nenalezeno");
 });
+
+let propagating = false;
+setInterval(() => {
+  if (propagating) return;
+  propagating = true;
+  propagateEffective(pool)
+    .catch((error) => console.error(error))
+    .finally(() => {
+      propagating = false;
+    });
+}, propagateMs);
 
 server.listen(port, "0.0.0.0", () => {
   console.log(`listening on ${port}`);

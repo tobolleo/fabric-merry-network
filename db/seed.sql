@@ -5,9 +5,9 @@
 --   psql "$DATABASE_URL" -f db/seed.sql
 --   docker compose exec -T db psql -U northpole -d northpole -f /docker-entrypoint-initdb.d/01-seed.sql
 --
--- Topology and the last observed state are stored here.
--- Effective state, explanations, and incident membership are computed
--- by the engine from these rows. The kickoff seed table gives one label
+-- Topology, the last observed state, and the current effective state
+-- are stored here. A worker advances effective one hop at a time.
+-- The kickoff seed table gives one label
 -- per device, so name and nickname are that same label.
 -- Each device has one row in device_buildings. The building id is
 -- bld-<device id> until the static map assigns its own ids.
@@ -66,6 +66,12 @@ CREATE TABLE IF NOT EXISTS observations (
   CONSTRAINT observations_message_len CHECK (
     message IS NULL OR char_length(message) <= 64
   )
+);
+
+ALTER TABLE observations ADD COLUMN IF NOT EXISTS effective text NOT NULL DEFAULT 'up';
+ALTER TABLE observations DROP CONSTRAINT IF EXISTS observations_effective;
+ALTER TABLE observations ADD CONSTRAINT observations_effective CHECK (
+  effective IN ('up', 'down', 'impacted')
 );
 
 CREATE TABLE IF NOT EXISTS device_buildings (
@@ -132,8 +138,8 @@ INSERT INTO dependencies (id, child_id, parent_id, redundancy_group) VALUES
 INSERT INTO device_buildings (device_id, building_id)
 SELECT id, 'bld-' || id FROM devices;
 
-INSERT INTO observations (device_id, observed, observed_at, source)
-SELECT id, 'up', timestamptz '2026-12-09 00:00:00+00', 'seed'
+INSERT INTO observations (device_id, observed, effective, observed_at, source)
+SELECT id, 'up', 'up', timestamptz '2026-12-09 00:00:00+00', 'seed'
 FROM devices;
 
 DO $$
@@ -141,23 +147,26 @@ DECLARE
   device_count integer;
   dependency_count integer;
   observation_count integer;
+  effective_count integer;
   incident_count integer;
   building_count integer;
 BEGIN
   SELECT count(*) INTO device_count FROM devices;
   SELECT count(*) INTO dependency_count FROM dependencies;
   SELECT count(*) INTO observation_count FROM observations WHERE observed = 'up';
+  SELECT count(*) INTO effective_count FROM observations WHERE effective = 'up';
   SELECT count(*) INTO incident_count FROM incidents;
   SELECT count(*) INTO building_count FROM device_buildings;
   IF device_count <> 13
     OR dependency_count <> 15
     OR observation_count <> 13
+    OR effective_count <> 13
     OR incident_count <> 0
     OR building_count <> 13
   THEN
     RAISE EXCEPTION
-      'seed counts devices=% dependencies=% up=% incidents=% buildings=%',
-      device_count, dependency_count, observation_count, incident_count, building_count;
+      'seed counts devices=% dependencies=% up=% effective=% incidents=% buildings=%',
+      device_count, dependency_count, observation_count, effective_count, incident_count, building_count;
   END IF;
 END $$;
 

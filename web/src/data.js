@@ -1,9 +1,9 @@
 // Zdroj dat pro město. Výchozí je živé API. ?data=mock čte web/mock/topology.json.
-// GET /api/topology vrací effective, incidenty a summary. Vlastní stav v té odpovědi není.
+// GET /api/topology vrací jen stav budov (effective) a summary. Vazby v té odpovědi nejsou.
 
 export const source = new URLSearchParams(location.search).get("data") === "mock" ? "mock" : "api";
 
-const POLL_MS = 2000;
+const POLL_MS = 500;
 let mockTopology = null;
 
 async function getJson(url, init) {
@@ -44,7 +44,7 @@ export async function reset() {
   mockTopology = null;
 }
 
-/** V režimu API se topologie načítá znovu každé 2 s. Mock se mění jen akcemi. */
+/** V režimu API se stav budov načítá znovu každých 500 ms. Mock se mění jen akcemi. */
 export function watch(onChange) {
   if (source !== "api") return;
   setInterval(onChange, POLL_MS);

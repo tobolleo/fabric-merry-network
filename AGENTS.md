@@ -1,7 +1,17 @@
 
 Merry hackathon ip fabric project
 
+# Local development
 
+Docker runs only Postgres. Node runs on the host and reloads when `server.js` is saved.
+
+```bash
+npm run dev
+```
+
+Open http://127.0.0.1:8000/.
+
+Production deploy, the server, and reloading the seed are in [DEPLOYMENT.md](DEPLOYMENT.md).
 
 # Handoff
 

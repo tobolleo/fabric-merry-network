@@ -1,12 +1,22 @@
 # Deployment
 
-The site is a static page on the Better Stack server `fabric-merry`. nginx serves `/var/www/html/index.html` on port 80.
+Production runs `docker compose up -d --build`. That starts Postgres and the Node app. The app container listens on port 8000 and Compose publishes it on port 80. Postgres is published only on `127.0.0.1:5432`.
+
+## Local
+
+Docker starts only the database. Node runs on the host, restarts when `server.js` is saved, and the browser reloads.
+
+```bash
+npm run dev
+```
+
+Open http://127.0.0.1:8000/. This uses port 8000, so it does not need port 80.
 
 ## URL
 
 https://fabric-merry.onbetterstack.com/
 
-That hostname is proxied. These hit the server directly and also return the same page:
+That hostname is proxied. These hit the same container directly:
 
 - http://fabric-merry-direct.onbetterstack.com/
 - http://195.63.225.33/
@@ -23,41 +33,39 @@ That hostname is proxied. These hit the server directly and also return the same
 | Image | `ubuntu-26-04` |
 | IPv4 | `195.63.225.33` |
 | SSH | `ssh root@195.63.225.33` |
+| App directory | `/opt/northpole` |
 
-Login uses the key `wpj-ed25519`, which is `~/.ssh/id_ed25519` on the machine that first deployed the page. The key is already attached to this server.
+Login uses the key `wpj-ed25519`, which is `~/.ssh/id_ed25519` on the machine that first deployed the page.
 
-## Update the page
+## Update
 
-From a machine whose public key is attached:
-
-```bash
-ssh root@195.63.225.33 'cat > /var/www/html/index.html' < index.html
-```
-
-nginx reads the file on each request, so a content-only change does not need a reload. Check it:
+From a checkout of this repo, on a machine whose public key is attached:
 
 ```bash
-curl -fsS -o /dev/null -w "%{http_code}\n" https://fabric-merry.onbetterstack.com/
+tar -czf - \
+  --exclude .git --exclude .grok --exclude node_modules --exclude handoff \
+  . | ssh root@195.63.225.33 'mkdir -p /opt/northpole && tar -C /opt/northpole -xzf -'
+ssh root@195.63.225.33 'cd /opt/northpole && docker compose up -d --build'
 ```
 
-A changed nginx config needs:
+On the server:
 
 ```bash
-ssh root@195.63.225.33 'nginx -t && systemctl reload nginx'
+curl -fsS http://127.0.0.1/api/health
 ```
 
-## First-time setup
-
-Already done on `fabric-merry`. On a new server, attach an SSH public key, then:
+From outside:
 
 ```bash
-ssh root@195.63.225.33
-export DEBIAN_FRONTEND=noninteractive
-apt-get update
-apt-get install -y nginx
-install -d -m 755 /var/www/html
-# write /var/www/html/index.html
-systemctl enable --now nginx
+curl -fsS https://fabric-merry.onbetterstack.com/api/health
 ```
 
-No firewall is attached, so port 80 is open. The page file lives only on the server. This repository does not contain it.
+## Seed
+
+`db/seed.sql` replaces the demo network. On a new Postgres volume, Compose loads it once. To run it again:
+
+```bash
+docker compose exec -T db psql -U northpole -d northpole -f /docker-entrypoint-initdb.d/01-seed.sql
+```
+
+Database URL inside the app container: `postgres://northpole:northpole@db:5432/northpole`.

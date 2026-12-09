@@ -88,7 +88,7 @@ RESTART IDENTITY CASCADE;
 INSERT INTO devices (id, name, nickname, type, segment) VALUES
   ('gw-internet', 'Polární hvězda', 'Polární hvězda', 'gateway', 'edge'),
   ('fw-01', 'Městská brána', 'Městská brána', 'firewall', 'edge'),
-  ('core-r1', 'Radnice', 'Radnice', 'router', 'core'),
+  ('core-r1', 'Nová radnice', 'Nová radnice', 'router', 'core'),
   ('core-r2', 'Pošta', 'Pošta', 'router', 'core'),
   ('sw-web', 'Rozvodna Dílna', 'Rozvodna Dílna', 'switch', 'dilna'),
   ('web-01', 'Dílna elfů 1', 'Dílna elfů 1', 'server', 'dilna'),

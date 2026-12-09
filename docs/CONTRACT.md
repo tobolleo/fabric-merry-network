@@ -52,7 +52,7 @@ Text zdroje je „pravděpodobný zdroj“. Věta „příčina potvrzena“ se 
 
 ## Uložení
 
-Tabulka `incidents` má `root_cause` jako povinné existující zařízení. Verdikt „zdroj mimo dohled“ do ní dnes zapsat nejde. Až se diagnostika bude implementovat, podezřelá skupina nesmí dostat vymyšlené zařízení jako `root_cause`.
+Tabulka `incidents` má `root_cause` jako povinné existující zařízení. Verdikt „zdroj mimo dohled“ do ní zapsat nejde. Diagnostika ho nepojmenuje zařízením, které není vidět, a vymyšlené `root_cause` se nezapisuje. Suspecti žijí v běhu diagnostiky, ne v té tabulce.
 
 ## Mapa
 

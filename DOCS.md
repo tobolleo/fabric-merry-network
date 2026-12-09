@@ -2,7 +2,7 @@
 
 Město je síť, kterou někdo sleduje. Smysl není v tom, že mapa už zná schéma. Smysl je v tom, že výpadek se šíří, a teprve oddělená diagnostika zjistí proč.
 
-Pravidla implementace jsou v [docs/CONTRACT.md](docs/CONTRACT.md). Tady je důvod, proč jsou procesy dva.
+Pravidla implementace jsou v [docs/CONTRACT.md](docs/CONTRACT.md). Tady je důvod, proč jsou procesy dva. Přesný současný chod, podle kterého se kreslí stránka, je v [Jak to teď chodí](#jak-to-teď-chodí).
 
 ## Sledování
 
@@ -37,3 +37,55 @@ Spadne Nová radnice. Nejdřív zhasne jen ona, stejně jako každá jiná budov
 Až diagnostika projde zařízení a vazby vypíše, označí Novou radnici vykřičníkem. Kancelář je následek, dílna běží dál.
 
 Tlačítko Diagnostika pošle `POST /api/diagnosis`. Agent na serveru, s klíčem `GROK_KEY`, si bere vazby po jednom zařízení. Stránka je mezitím čte z `GET /api/diagnosis` a dokresluje. Na konci jsou v `suspects` jen zdroje, na mapě s vykřičníkem.
+
+## Jak to teď chodí
+
+Tohle je stav, podle kterého se kreslí stránka. Starší popis, ve kterém mapa rozlišuje výpadek a zasažení, neplatí.
+
+Jsou tři věci a nesmí se smíchat: mapa, ladění, diagnostika. Graf zná jen worker na serveru a diagnostika. Stránka ho na začátku nemá.
+
+### Mapa
+
+Sledování. Každých 500 ms `GET /api/topology`.
+
+Zařízení nese `id`, `name`, `nickname`, `type`, `segment`, `buildingId` a `effective`. `effective` je stav budovy. Uložené `impacted` přijde jako `down`. V odpovědi není `observed`, nejsou vazby, `depth` ani incidenty.
+
+Budovu posaď podle `buildingId`. `up` svítí. `down` je výpadek. Všechny `down` kresli stejně. Z vzhledu nepoznáš zdroj.
+
+Hlavička počítá jen „v provozu“ a „výpadek“.
+
+Kliknutí otevře okno: typ, přezdívka, id, jeden stav, okrsek. Nic dalšího. Ani po diagnostice tam není „podezřelý zdroj“, seznam vazeb ani Rozbít.
+
+`/api/admin/` nevolej. Je tam skutečné `effective` včetně `impacted` a jsou tam vazby. Mapa by z toho poznala zdroj.
+
+`?data=mock` je starý režim s grafem v prohlížeči. Živá stránka ho nepoužívá. `web/src/engine.js` nad odpovědí API nepouštěj.
+
+### Ladění
+
+Lišta vlevo. Spolu s mapou, každých 500 ms, `GET /api/debug/devices`. Vrátí jen `id`, `nickname` a `observed`.
+
+Rozbít je `POST /api/events` s `{ deviceId, observed: "down" }`. Opravit je `"up"`. Tlačítko se řídí `observed`, ne tím, jestli budova na mapě zhasla. Zhaslá budova, která pořád hlásí `up`, má Rozbít.
+
+Tahle lišta není stav mapy. Do kresby budov ji nemíchej.
+
+Reset v hlavičce je `POST /api/simulator/reset`. Všem nastaví `up` a smaže diagnostiku i čáry.
+
+### Proč budovy zhasínají postupně
+
+Worker zná vazby. Stránka ne. Po Rozbít zapíše hned jen to jedno zařízení. Pak každou sekundu posune `effective` sousedů o jeden skok a dětem `observed` nepřepíše. Skupina drží, když je aspoň jeden rodič `effective = up`.
+
+Nová radnice (`core-r1`) zhasne hned. Za sekundu stejně zhasne Rozvodna Kancelář. Za další sekundu Lampa na náměstí, Domek podpory a Archiv přání. Pošta drží dílnu, ta zůstane svítit. Na mapě je to pořád jen výpadek.
+
+### Diagnostika
+
+Tlačítko pošle `POST /api/diagnosis` a nedočká se konce. Stránka dál každých 500 ms čte `GET /api/diagnosis`.
+
+Odpověď je `id`, `status` (`idle`, `running`, `done`, `error`), `links`, `suspects` a případně `error`. Vazba v `links` je `id`, `childId`, `parentId`, `redundancyGroup`. Dokresluj je jako čáry. Nové načtení mapy čáry nesmí smazat.
+
+`suspects` jsou id zdrojů. Na budovu dej vykřičník. Barva budovy se nemění. Následek v `suspects` není. Okno budovy o tom pořád mlčí.
+
+Zdroj je zařízení, které je dole a jeho zjištění rodiče ještě drží. Když se k rodiči nedá dostat, zdroj se nepojmenuje.
+
+Agent běží na serveru. Klíč na stránku nepatří.
+
+Kreslí to `web/src/data.js`, `web/src/main.js` a `web/src/city.js`.

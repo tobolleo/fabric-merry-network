@@ -1,0 +1,6 @@
+.git
+.grok
+**/node_modules
+**/dist
+**/.vite
+handoff

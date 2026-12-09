@@ -22,7 +22,7 @@ Diagnostika je druhý proces. Sledování ji nespouští a její výsledek na ma
 
 Začíná bez vazeb na stránce. Připojuje se k zařízením, zjišťuje jejich vazby a ty vazby teprve vypisuje. Z toho, co takhle zjistí, vyplyne zdroj.
 
-Zdroj je zařízení, které je dole a jeho rodiče ještě drží. Dítě za rodičem, který už nedrží, je následek, ne druhý zdroj. Když se diagnostika k rodiči nedostane, zdroj nepojmenuje. Dole je jen podezřelá skupina.
+Zdroj je zařízení, které samo hlásí `down`. Rozbitý rodič ho nevyřadí. Dítě, které jen zhaslo a pořád hlásí `up`, je následek.
 
 Jeden průchod shora dolů. Ne hledání, které vyráží od spadlého zařízení a tipuje cestu vzhůru.
 
@@ -82,9 +82,7 @@ Tlačítko pošle `POST /api/diagnosis` a nedočká se konce. Stránka dál kaž
 
 Odpověď je `id`, `status` (`idle`, `running`, `done`, `error`), `links`, `suspects` a případně `error`. Vazba v `links` je `id`, `childId`, `parentId`, `redundancyGroup`. Dokresluj je jako čáry. Nové načtení mapy čáry nesmí smazat.
 
-`suspects` jsou id zdrojů. Na budovu dej vykřičník. Barva budovy se nemění. Následek v `suspects` není. Okno budovy o tom pořád mlčí.
-
-Zdroj je zařízení, které je dole a jeho zjištění rodiče ještě drží. Když se k rodiči nedá dostat, zdroj se nepojmenuje.
+`suspects` jsou id zařízení, která sama hlásí `down`. Rozbitý rodič je nevyřadí. Budova, která jen zhasla a pořád hlásí `up`, v nich není. Oprava (`observed = up`) zařízení ze `suspects` vyřadí. Když zůstane zhaslé kvůli rodiči, vykřičník ani Krampus se nevrátí. Na budovu dej vykřičník. Barva budovy se nemění. Okno budovy o tom pořád mlčí.
 
 Agent běží na serveru. Klíč na stránku nepatří.
 

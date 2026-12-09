@@ -68,6 +68,11 @@ export function clearDiagnosis() {
   run = emptyRun();
 }
 
+/** A repaired device is no longer a source, even while a broken parent keeps it dark. */
+export function releaseSuspect(deviceId) {
+  run.suspects = run.suspects.filter((id) => id !== deviceId);
+}
+
 export function startDiagnosis(pool) {
   if (run.status === "running") return readDiagnosis();
   const key = process.env.GROK_KEY || process.env.XAI_API_KEY;
@@ -102,16 +107,17 @@ async function diagnose(pool, key, current) {
       role: "user",
       content: [
         "You are the NorthPole diagnosis agent. The map does not know the topology. You discover it.",
-        "Call inspect_device for one device at a time. It returns only that device's parent links.",
+        "Call inspect_device for one device at a time. It returns that device's own report and its parent links.",
         "Inspect every device before conclude. When a parent is not inspected yet, inspect that parent next.",
-        "A suspect is a device whose effective state is down and whose discovered parent groups still hold.",
-        "A required parent must be effective up. In one redundancy group, one up parent is enough.",
-        "impacted devices are consequences, never suspects. If nothing is down, suspects is an empty array.",
+        "A suspect is a device whose own observed state is down. A broken parent does not remove it.",
+        "A device with observed up is not a suspect, even when its effective state is impacted.",
+        "If nothing reports down, suspects is an empty array.",
         "Do not invent ids. Use only the list and the tool results.",
         "",
         JSON.stringify(devices.map((device) => ({
           id: device.id,
           nickname: device.nickname,
+          observed: device.observed,
           effective: device.effective,
         }))),
       ].join("\n"),
@@ -181,7 +187,7 @@ async function grok(key, input, previous) {
 
 async function loadDevices(pool) {
   const result = await pool.query(
-    `SELECT d.id, d.nickname, o.effective
+    `SELECT d.id, d.nickname, o.observed, o.effective
      FROM devices AS d
      JOIN observations AS o ON o.device_id = d.id
      ORDER BY d.id`,
@@ -195,7 +201,7 @@ async function inspectDevice(pool, deviceId, current) {
     return { ok: false, error: "Missing deviceId" };
   }
   const device = await pool.query(
-    `SELECT d.id, d.nickname, o.effective
+    `SELECT d.id, d.nickname, o.observed, o.effective
      FROM devices AS d
      JOIN observations AS o ON o.device_id = d.id
      WHERE d.id = $1`,
@@ -227,6 +233,7 @@ async function inspectDevice(pool, deviceId, current) {
     ok: true,
     deviceId,
     nickname: device.rows[0].nickname,
+    observed: device.rows[0].observed,
     effective: device.rows[0].effective,
     parents: parents.rows.map((row) => ({
       id: row.id,
@@ -246,11 +253,11 @@ async function conclude(pool, suspects, current) {
     return { ok: false, error: "Inspect every device first.", missing: missingDevices };
   }
   const submitted = [...new Set(Array.isArray(suspects) ? suspects.filter((id) => typeof id === "string") : [])].sort();
-  const expected = expectedSuspects(devices, run.links);
+  const expected = expectedSuspects(devices);
   if (submitted.join() !== expected.join()) {
     return {
       ok: false,
-      error: "A suspect is only a device whose state is down and whose discovered parent groups still hold. An affected device does not belong there.",
+      error: "A suspect is a device that itself reports down. A device that only went dark does not belong there.",
       rejected: submitted.filter((id) => !expected.includes(id)),
       missing: expected.filter((id) => !submitted.includes(id)),
     };
@@ -261,23 +268,8 @@ async function conclude(pool, suspects, current) {
   return { ok: true, suspects: expected };
 }
 
-function expectedSuspects(devices, links) {
-  const effective = new Map(devices.map((device) => [device.id, device.effective]));
-  return devices.filter((device) => device.effective === "down" && parentsHold(device.id, links, effective))
-    .map((device) => device.id)
-    .sort();
-}
-
-function parentsHold(deviceId, links, effective) {
-  const groups = new Map();
-  for (const link of links) {
-    if (link.childId !== deviceId) continue;
-    const key = link.redundancyGroup ?? `required:${link.id}`;
-    const parents = groups.get(key) ?? [];
-    parents.push(link.parentId);
-    groups.set(key, parents);
-  }
-  return ![...groups.values()].some((parents) => parents.every((parent) => effective.get(parent) !== "up"));
+function expectedSuspects(devices) {
+  return devices.filter((device) => device.observed === "down").map((device) => device.id).sort();
 }
 
 function parseArgs(value) {

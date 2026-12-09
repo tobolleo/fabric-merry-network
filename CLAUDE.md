@@ -14,7 +14,7 @@ Smysl celku je v [DOCS.md](DOCS.md): sledování ukazuje jen stav budov, diagnos
 - `GET /api/devices` a `GET /api/topology` vrací stav budovy, ne `observed` a ne závislosti. `impacted` je v nich `down`. Skutečné `effective` a vazby čte jen `/api/admin/` a diagnostika z databáze.
 - `PATCH /api/devices/:id` nemění id ani pozorovaný stav. Dokumentace je na `/api/docs`.
 - Pozorovaný stav mění jen `POST /api/events` a jen na `up` nebo `down`. Rozbít a opravit jsou v liště Ladění (`GET /api/debug/devices`: jen `id`, přezdívka, `observed`). Zapíše se jen řádek toho zařízení. Worker pak posouvá `effective` sousedů, jejich `observed` ne.
-- Diagnostika je `POST /api/diagnosis`. Agent si bere vazby po jednom zařízení, `GET /api/diagnosis` je postupně vrací. Suspect je jen `down`, jehož rodiče drží. Na mapě má vykřičník.
+- Diagnostika je `POST /api/diagnosis`. Agent si bere vazby po jednom zařízení, `GET /api/diagnosis` je postupně vrací. Suspect je zařízení, které samo hlásí `down`. Rozbitý rodič ho nevyřadí. Na mapě má vykřičník.
 
 Aplikace je `server.js` a Postgres (`db/seed.sql`). Frontend je `web/` a server ho servíruje na `/`. Město čte `GET /api/topology`: stav budovy a součet, bez vazeb a bez rozdílu zdroje a následku. Rozbít je v liště Ladění a volá `POST /api/events`, sousedy pak zhasíná worker v `server.js`. Reset je `POST /api/simulator/reset`. `?data=mock` nechá město na `web/mock/topology.json` a `web/src/engine.js`.
 

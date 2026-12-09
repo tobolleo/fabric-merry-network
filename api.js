@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { clearDiagnosis, readDiagnosis, startDiagnosis } from "./diagnosis.js";
+import { clearDiagnosis, readDiagnosis, releaseSuspect, startDiagnosis } from "./diagnosis.js";
 
 const require = createRequire(import.meta.url);
 const swaggerDir = path.dirname(require.resolve("swagger-ui-dist/package.json"));
@@ -587,7 +587,9 @@ export async function handleApi(request, response, pool, url) {
 
   if (request.method === "POST" && url.pathname === "/api/events") {
     if (!isJsonRequest(request)) throw httpError(415, "Content-Type must be application/json");
-    const topology = await recordEvent(pool, parseEvent(await readBody(request)));
+    const event = parseEvent(await readBody(request));
+    const topology = await recordEvent(pool, event);
+    if (event.observed === "up") releaseSuspect(event.deviceId);
     sendJson(response, 200, presentTopology(topology, false));
     return true;
   }

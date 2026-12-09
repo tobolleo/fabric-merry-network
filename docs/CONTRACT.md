@@ -74,7 +74,7 @@ Okno budovy ukazuje jen ten stav, okrsek a jméno. Žádné vazby a žádné roz
 
 Veřejná odpověď má `summary` součtů. Nemá vazby, `depth`, `isRootCause` ani incidenty. Admin čtení vazby dál vrací.
 
-`POST /api/diagnosis` spustí diagnostiku. Agent si po jednom zařízení bere rodiče a každý nález je hned v `GET /api/diagnosis`. Až skončí, `suspects` jsou zařízení se stavem `down`, jejichž zjištěné skupiny rodičů pořád drží. Mapa je označí vykřičníkem. `impacted` tam nepatří.
+`POST /api/diagnosis` spustí diagnostiku. Agent si po jednom zařízení bere rodiče a každý nález je hned v `GET /api/diagnosis`. Až skončí, `suspects` jsou zařízení, která sama hlásí `observed = down`. Rozbitý rodič je nevyřadí, i když worker jejich `effective` přepsal na `impacted`. Zařízení, které jen zhaslo a pořád hlásí `up`, tam nepatří. `observed = up` ho ze `suspects` vyřadí, i když kvůli rodiči zůstane `impacted`. Mapa je označí vykřičníkem.
 
 Nové zařízení se na mapě objeví jen tehdy, když zbývá volná budova. Obsazené id zařízení nebo obsazená budova vrací `409`. Nejvýše 200 zařízení. Dokumentace API je na `GET /api/docs`.
 

@@ -22,7 +22,7 @@ const [map, spec] = await Promise.all([
   fetch("/buildings.spec.json").then((r) => r.json()),
 ]);
 
-const ui = { snapshot: null, selected: null, openIncident: null, legend: false, error: null, busy: false, debug: [], fixing: null };
+const ui = { snapshot: null, selected: null, openIncident: null, legend: false, error: null, busy: false, debug: [], fixing: null, debugOpen: false, debugQuery: "" };
 const MONITOR_STATES = ["up", "down"];
 // Parta přiběhne (0,9 s), chvíli buší kladivem a pak se zařízení opraví.
 const REPAIR_MS = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2400;
@@ -219,21 +219,34 @@ function renderDetail() {
   $("close-detail").onclick = () => select(null);
 }
 
+function fold(value) {
+  return value.toLocaleLowerCase("cs").normalize("NFD").replace(/\p{M}/gu, "");
+}
+
 function renderDebug() {
-  const panel = $("debug");
+  const dock = $("debug-dock");
   const devices = [...ui.debug].sort((a, b) => a.nickname.localeCompare(b.nickname, "cs"));
-  panel.hidden = devices.length === 0;
-  const html = `<span class="caption">Ladění</span><ul class="rows">${devices
-    .map((device) => {
+  dock.hidden = devices.length === 0;
+  const open = ui.debugOpen && devices.length > 0;
+  dock.dataset.open = String(open);
+  $("debug").hidden = !open;
+  $("debug-toggle").setAttribute("aria-expanded", String(open));
+  const query = fold(ui.debugQuery.trim());
+  const shown = query
+    ? devices.filter((device) => fold(device.nickname).includes(query) || fold(device.id).includes(query))
+    : devices;
+  const html = shown.length
+    ? shown.map((device) => {
       const broken = device.observed === "down";
       const fixing = ui.fixing === device.id;
       const label = fixing ? "Opravují…" : broken ? "Opravit" : "Rozbít";
       return `<li class="debug-row"><span>${esc(device.nickname)}</span><button type="button" class="btn ${broken ? "primary" : "danger"}" data-debug="${esc(device.id)}" data-observed="${broken ? "up" : "down"}" ${ui.busy || fixing ? "disabled" : ""}>${label}</button></li>`;
-    })
-    .join("")}</ul>`;
-  if (panel.dataset.stamp === html) return;
-  panel.dataset.stamp = html;
-  panel.innerHTML = html;
+    }).join("")
+    : `<li class="muted debug-empty">Nic nenalezeno</li>`;
+  const list = $("debug-list");
+  if (list.dataset.stamp === html) return;
+  list.dataset.stamp = html;
+  list.innerHTML = html;
 }
 
 /** Oprava z Ladění: skřítci se seběhnou k budově, chvíli buší kladivem a pak se zařízení nahlásí jako běžící. */
@@ -312,6 +325,15 @@ $("rotate-right").onclick = () => city.rotate(90);
 $("zoom-in").onclick = () => city.zoom(1.4);
 $("zoom-out").onclick = () => city.zoom(1 / 1.4);
 $("fit").onclick = () => city.fit();
+$("debug-toggle").onclick = () => {
+  ui.debugOpen = !ui.debugOpen;
+  renderDebug();
+  if (ui.debugOpen) $("debug-query").focus();
+};
+$("debug-query").addEventListener("input", (event) => {
+  ui.debugQuery = event.target.value;
+  renderDebug();
+});
 $("legend-btn").onclick = () => {
   ui.legend = !ui.legend;
   renderLegend();

@@ -46,7 +46,16 @@
     <img class="santa" id="santa" src="/characters/santa-flight.svg" alt="" aria-hidden="true">
     <div class="snow s2" aria-hidden="true"></div>
     <div class="snow s3" aria-hidden="true"></div>
-    <aside class="panel debug" id="debug" hidden></aside>
+    <div class="debug-dock" id="debug-dock" hidden>
+      <button type="button" class="btn panel-btn" id="debug-toggle" aria-expanded="false" aria-controls="debug">
+        Ladění
+        <svg class="debug-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <aside class="panel debug" id="debug" hidden>
+        <input class="debug-query" id="debug-query" type="search" placeholder="Hledat" autocomplete="off" aria-label="Hledat budovu">
+        <ul class="rows" id="debug-list"></ul>
+      </aside>
+    </div>
     <section class="banner" id="banner" aria-live="polite" hidden></section>
     <aside class="panel detail" id="detail" hidden></aside>
     <div class="legend">

@@ -61,7 +61,7 @@ Symboly kresli jako ikony, ne jako emoji.
   desky a čte se zleva doprava, lampička na sloupku svítí barvou nejhoršího stavu v okrsku.
 - Banner incidentu: pravděpodobný zdroj, seznamy Pozorováno a Odvozeno. Při otevřeném detailu se sbalí na jeden řádek.
 - Panel detailu: typ, přezdívka, ID, stav budovy, okrsek. Bez vazeb, bez zdroje a bez Rozbít.
-- Lišta Ladění: přezdívka a Rozbít nebo Opravit podle vlastního hlášení. Na mapě ten rozdíl není.
+- Lišta Ladění: jde schovat. Hledání filtruje přezdívku. Řádek má Rozbít nebo Opravit podle vlastního hlášení. Na mapě ten rozdíl není.
 - Legenda je sbalená do tlačítka vlevo dole.
 - Tlačítka: hlavní (amber, tmavý text), nebezpečné (červený obrys, po najetí plné), nenápadné (bez okraje).
 

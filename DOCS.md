@@ -62,7 +62,7 @@ Kliknutí otevře okno: typ, přezdívka, id, jeden stav, okrsek. Nic dalšího.
 
 ### Ladění
 
-Lišta vlevo. Spolu s mapou, každých 500 ms, `GET /api/debug/devices`. Vrátí jen `id`, `nickname` a `observed`.
+Lišta vlevo, jde schovat. Hledání filtruje přezdívku. Spolu s mapou, každých 500 ms, `GET /api/debug/devices`. Vrátí jen `id`, `nickname` a `observed`.
 
 Rozbít je `POST /api/events` s `{ deviceId, observed: "down" }`. Opravit je `"up"`. Tlačítko se řídí `observed`, ne tím, jestli budova na mapě zhasla. Zhaslá budova, která pořád hlásí `up`, má Rozbít.
 

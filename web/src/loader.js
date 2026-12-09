@@ -5,11 +5,11 @@
 // Klik nebo Esc čekání zkrátí, Esc během finále ho přeskočí celé. Při omezeném pohybu se nic nepřehraje.
 
 const LINES = [
-  "Za oponou se něco hýbe…",
-  "Rozsvěcujeme okna…",
-  "Krampus si leští rohy…",
-  "Skřítci natahují kabely…",
-  "Ještě chvilku…",
+  "Something is moving behind the curtain…",
+  "Lighting the windows…",
+  "Krampus is polishing his horns…",
+  "The elves are laying cables…",
+  "Almost there…",
 ];
 const SESSION_KEY = "northpole-loaded";
 const LINE_MS = 1700;
@@ -92,7 +92,7 @@ export function createLoader(root, { onReveal }) {
     bulbs.forEach((bulb) => bulb.classList.add("on"));
     root.style.setProperty("--p", "1");
     root.setAttribute("aria-busy", "false");
-    say("Představení začíná!");
+    say("Showtime!");
     try {
       sessionStorage.setItem(SESSION_KEY, "1");
     } catch {}

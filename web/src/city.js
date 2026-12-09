@@ -286,6 +286,127 @@ function tween(ms, step, done) {
   requestAnimationFrame(frame);
 }
 
+/** Deterministický generátor náhody: stejná mapa dá vždy stejný les. */
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Kulisa města: krajina, les, domky, velký strom, kluziště a lampy. Nejsou to zařízení,
+ * nesvítí podle sítě a nedá se na ně kliknout. Pozice jsou ze statické mapy, les se generuje ze seedu.
+ */
+function sceneryOf(map, spec, bounds) {
+  const items = [...(map.decor ?? [])];
+  const forest = map.forest;
+  if (forest) {
+    const random = seeded(forest.seed ?? 1);
+    const blocked = (x, y) =>
+      map.slabs.some((s) => x > s.x - 0.7 && x < s.x + s.w + 0.7 && y > s.y - 0.7 && y < s.y + s.d + 0.7) ||
+      items.some((d) => Math.hypot(d.x + (d.w ?? 0) / 2 - x, d.y + (d.d ?? 0) / 2 - y) < (d.kind === "rink" ? 2.2 : 1.3));
+    let tries = 0;
+    let placed = 0;
+    while (placed < (forest.count ?? 40) && tries < 4000) {
+      tries += 1;
+      const x = bounds.x0 + 0.5 + random() * (bounds.x1 - bounds.x0 - 1);
+      const y = bounds.y0 + 0.5 + random() * (bounds.y1 - bounds.y0 - 1);
+      if (blocked(x, y)) continue;
+      if (items.some((d) => d.kind === "tree" && Math.hypot(d.x - x, d.y - y) < 0.75)) continue;
+      items.push({ kind: "tree", x, y, scale: 0.85 + random() * 0.6, lights: random() < 0.3 });
+      placed += 1;
+    }
+  }
+  return items;
+}
+
+/** Obrys tvaru: konvexní obal promítnutých bodů. Pro rychlé kreslení kulisy během otáčení. */
+function hull(points) {
+  const pts = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross2 = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower = [];
+  for (const p of pts) {
+    while (lower.length >= 2 && cross2(lower.at(-2), lower.at(-1), p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  const upper = [];
+  for (const p of pts.reverse()) {
+    while (upper.length >= 2 && cross2(upper.at(-2), upper.at(-1), p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  return [...lower.slice(0, -1), ...upper.slice(0, -1)];
+}
+
+function drawScenery(item, spec, view, quick = false) {
+  const lit = buildingStyle("up");
+  if (item.kind === "tree" && quick) {
+    // Během otáčení stačí stromu jeden obrys, plná kresba se vrátí po dotočení.
+    const cone = spec.tree.find((part) => part.kind === "frustum");
+    const k = item.scale;
+    const ring = Array.from({ length: 6 }, (_, i) => {
+      const a = (i / 6) * Math.PI * 2;
+      return view.project([item.x + Math.cos(a) * cone.radiusBottom * k, item.y + Math.sin(a) * cone.radiusBottom * k, cone.z * k]);
+    });
+    const tip = view.project([item.x, item.y, 0.96 * k]);
+    const outline = hull([...ring, tip]).map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ");
+    return `<polygon points="${outline}" fill="${mix(COLORS.night[0], STATE_PALETTE.up.tree, 0.7)}"/>`;
+  }
+  if (item.kind === "tree") {
+    const parts = item.lights ? spec.tree : spec.tree.filter((part) => part.kind !== "light");
+    return drawParts(parts, [item.x, item.y], item.scale, view, lit);
+  }
+  if (item.kind === "house" || item.kind === "lamp") {
+    const building = spec.buildings[item.kind === "lamp" ? "ap" : item.type];
+    const scale = item.scale ?? (item.kind === "lamp" ? 0.75 : 0.8);
+    const trees = item.kind === "lamp" || quick ? [] : building.trees.slice(0, 2);
+    const pieces = [
+      { d: view.depth([item.x, item.y, 0]), svg: () => drawParts(building.parts, [item.x, item.y], scale, view, lit) },
+      ...trees.map((t) => ({
+        d: view.depth([item.x + t.dx * scale, item.y + t.dy * scale, 0]),
+        svg: () => drawParts(spec.tree, [item.x + t.dx * scale, item.y + t.dy * scale], t.scale * scale, view, lit),
+      })),
+    ];
+    return pieces.sort((a, b) => a.d - b.d).map((piece) => piece.svg()).join("");
+  }
+  if (item.kind === "bigtree") {
+    // Velký vánoční strom na náměstí: stromek z návrhu zvětšený, s ozdobami po obvodu a hvězdou.
+    const k = item.scale;
+    let svg = drawParts(spec.tree, [item.x, item.y], k, view, lit);
+    if (quick) return svg;
+    const random = seeded(11);
+    for (const [z, r] of [[0.3, 0.27], [0.5, 0.2], [0.68, 0.13], [0.84, 0.07]]) {
+      for (let i = 0; i < 8; i += 1) {
+        const a = (i / 8) * Math.PI * 2 + random() * 0.5;
+        const p = [item.x + Math.cos(a) * r * k, item.y + Math.sin(a) * r * k, z * k];
+        if (dot(view.rotN([Math.cos(a), Math.sin(a), 0]), VIEW) < -0.2) continue;
+        const [x, y] = view.project(p).map((v) => v.toFixed(1));
+        svg += `<circle class="halo" cx="${x}" cy="${y}" r="5"/><circle class="lt" cx="${x}" cy="${y}" r="2"/>`;
+      }
+    }
+    const [sx, sy] = view.project([item.x, item.y, 1.03 * k]);
+    const r = 0.32 * S;
+    const q = r * 0.28;
+    svg += `<path class="star" d="M${sx} ${sy - r}L${sx + q} ${sy - q}L${sx + r} ${sy}L${sx + q} ${sy + q}L${sx} ${sy + r}L${sx - q} ${sy + q}L${sx - r} ${sy}L${sx - q} ${sy - q}Z"/>`;
+    return svg;
+  }
+  if (item.kind === "rink") {
+    // Kluziště: nízká ledová plocha se sněhovým okrajem a odleskem.
+    const rim = { kind: "box", min: [item.x - 0.12, item.y - 0.12, 0], size: [item.w + 0.24, item.d + 0.24, 0.06], mat: "snow" };
+    let svg = drawParts([rim], [0, 0], 1, view, lit);
+    const ice = [[item.x, item.y, 0.065], [item.x + item.w, item.y, 0.065], [item.x + item.w, item.y + item.d, 0.065], [item.x, item.y + item.d, 0.065]];
+    svg += `<polygon points="${fmt(view, ice)}" fill="#7D8DB0"/>`;
+    const shine = [[item.x + 0.3, item.y + 0.5, 0.07], [item.x + item.w * 0.55, item.y + 0.2, 0.07], [item.x + item.w * 0.65, item.y + 0.4, 0.07], [item.x + 0.45, item.y + 0.75, 0.07]];
+    svg += `<polygon points="${fmt(view, shine)}" fill="#B9C3D8" fill-opacity="0.35"/>`;
+    return svg;
+  }
+  return "";
+}
+
 /** Úroveň zařízení od brány: kolik závislostí je nad ním. */
 function levelsOf(snapshot) {
   const byId = new Map(snapshot.devices.map((d) => [d.id, d]));
@@ -384,7 +505,7 @@ function withBackWindows(spec) {
   return { ...spec, buildings };
 }
 
-export function createCity(svg, map, rawSpec, { onPick, onReady }) {
+export function createCity(svg, map, rawSpec, { onPick, onReady, onExpel }) {
   const spec = withBackWindows(rawSpec);
   const buildingsById = new Map(map.buildings.map((b) => [b.id, b]));
   const minX = Math.min(...map.slabs.map((s) => s.x));
@@ -392,7 +513,12 @@ export function createCity(svg, map, rawSpec, { onPick, onReady }) {
   const maxX = Math.max(...map.slabs.map((s) => s.x + s.w));
   const maxY = Math.max(...map.slabs.map((s) => s.y + s.d));
   const center = [(minX + maxX) / 2, (minY + maxY) / 2];
-  const radius = Math.hypot(maxX - minX, maxY - minY) / 2 + 0.4;
+  const margin = map.ground?.margin ?? 0;
+  const bounds = { x0: minX - margin, y0: minY - margin, x1: maxX + margin, y1: maxY + margin };
+  const scenery = sceneryOf(map, spec, bounds);
+  // viewBox počítá s celou krajinou, výchozí záběr se přiblíží na síť (HOME_ZOOM níž).
+  const networkRadius = Math.hypot(maxX - minX, maxY - minY) / 2 + 0.4;
+  const radius = Math.hypot(bounds.x1 - bounds.x0, bounds.y1 - bounds.y0) / 2;
 
   // Pevný viewBox, do kterého se město vejde pod jakýmkoli úhlem, takže se při otáčení nehýbe.
   const [cx, cy] = makeView(0, center).project([center[0], center[1], 0]);
@@ -453,6 +579,8 @@ export function createCity(svg, map, rawSpec, { onPick, onReady }) {
     const matrix = `matrix(${m.a}, ${m.b}, ${m.c}, ${m.d}, ${ex}, ${ey})`;
     backWorld.style.transform = matrix;
     frontWorld.style.transform = matrix;
+    // Ovládací prvky ve světě (Vyhnat nad Krampusem) drží velikost na obrazovce bez ohledu na zoom.
+    frontWorld.style.setProperty("--inv", String(1 / Math.hypot(m.a, m.b)));
     for (const tag of tags) {
       tag.el.style.transform = `translate(${(m.a * tag.x + m.c * tag.y + ex).toFixed(1)}px, ${(m.b * tag.x + m.d * tag.y + ey).toFixed(1)}px)`;
     }
@@ -460,7 +588,7 @@ export function createCity(svg, map, rawSpec, { onPick, onReady }) {
   new ResizeObserver(syncOverlay).observe(svg);
 
   // Výchozí záběr: město trochu přiblížené kolem svého středu, protože viewBox počítá s otáčením.
-  const HOME_ZOOM = 1.1;
+  const HOME_ZOOM = Math.min(1.6, (radius / networkRadius) * 1.02);
   const home = { zoom: HOME_ZOOM, x: cx * (1 - HOME_ZOOM), y: (cy - 1.2 * S) * (1 - HOME_ZOOM) };
   const cam = { angle: 0, ...home };
   let view = makeView(0, center);
@@ -496,7 +624,7 @@ export function createCity(svg, map, rawSpec, { onPick, onReady }) {
     return b ? [b.x, b.y] : null;
   };
   const pathBetween = (parentId, childId) => cablePath(map, deviceBuilding.get(parentId), deviceBuilding.get(childId));
-  const actors = createActors(actorLayer, { getView: () => view, home: homeOf, cablePath: pathBetween, scale: S });
+  const actors = createActors(actorLayer, { getView: () => view, home: homeOf, cablePath: pathBetween, scale: S, onExpel });
 
   /**
    * Zdroje pro Krampuse a řetěz. Sledování zdroj nezná: v živém režimu je to až výsledek diagnostiky
@@ -547,6 +675,16 @@ export function createCity(svg, map, rawSpec, { onPick, onReady }) {
     buildFull = full;
 
     const slabs = el("g", { class: "slabs" });
+    if (margin) {
+      // Zasněžená krajina, ze které okrsky vystupují jako desky.
+      const land = { kind: "box", min: [bounds.x0, bounds.y0, -0.4], size: [bounds.x1 - bounds.x0, bounds.y1 - bounds.y0, 0.4] };
+      for (const f of partFaces(land)) {
+        const n = view.rotN(f.n);
+        if (dot(n, VIEW) <= 1e-6) continue;
+        const fill = mix(COLORS.night[0], "#18223A", shade(n));
+        slabs.append(el("polygon", { class: "land", points: fmt(view, f.pts), fill, stroke: fill, "stroke-width": 0.6 }));
+      }
+    }
     for (const s of map.slabs) {
       const box = { kind: "box", min: [s.x, s.y, 0], size: [s.w, s.d, GRID.slabHeight] };
       for (const f of partFaces(box)) {
@@ -564,18 +702,38 @@ export function createCity(svg, map, rawSpec, { onPick, onReady }) {
       return view.depth([b.x, b.y, 0]);
     };
     const sorted = [...devices].sort((a, b) => depthOf(a) - depthOf(b));
-    // Cedule okrsků stojí mezi budovami, takže se řadí do hloubky spolu s nimi.
-    const signs = map.slabs
-      .filter((slab) => slab.sign)
-      .map((slab) => ({ slab, depth: view.depth([slab.sign.x, slab.sign.y, 0]) }))
-      .sort((a, b) => a.depth - b.depth);
-    const placeSign = ({ slab }) => {
-      const g = drawSign(slab, view);
-      buildingLayer.append(g);
-      districts.set(slab.segment, g);
-    };
+    // Cedule okrsků, volné parcely a kulisa stojí mezi budovami, takže se řadí do hloubky spolu s nimi.
+    const occupied = new Set(devices.map((d) => d.buildingId));
+    const extras = [
+      ...map.slabs
+        .filter((slab) => slab.sign)
+        .map((slab) => ({
+          depth: view.depth([slab.sign.x, slab.sign.y, 0]),
+          draw: () => {
+            const g = drawSign(slab, view);
+            buildingLayer.append(g);
+            districts.set(slab.segment, g);
+          },
+        })),
+      ...map.buildings
+        .filter((b) => !occupied.has(b.id))
+        .map((b) => ({
+          depth: view.depth([b.x, b.y, 0]) - 2,
+          draw: () => {
+            // Volná parcela: čárkovaný obrys pozemku. Až na ni backend posadí zařízení, postaví se budova.
+            const h = 0.8;
+            const z = GRID.slabHeight + 0.005;
+            const pts = [[b.x - h, b.y - h, z], [b.x + h, b.y - h, z], [b.x + h, b.y + h, z], [b.x - h, b.y + h, z]];
+            buildingLayer.append(el("polygon", { class: "lot", points: fmt(view, pts) }));
+          },
+        })),
+      ...scenery.map((item) => ({
+        depth: view.depth([item.x + (item.w ?? 0) / 2, item.y + (item.d ?? 0) / 2, 0]) - (item.kind === "rink" ? 3 : 0),
+        draw: () => buildingLayer.append(el("g", { class: "scenery" }, drawScenery(item, spec, view, !full))),
+      })),
+    ].sort((a, b) => a.depth - b.depth);
     for (const device of sorted) {
-      while (signs.length && signs[0].depth <= depthOf(device)) placeSign(signs.shift());
+      while (extras.length && extras[0].depth <= depthOf(device)) extras.shift().draw();
       const b = deviceBuilding.get(device.id);
       const kind = spec.buildings[b.kind] ? b.kind : device.type;
       const at = [b.x, b.y];
@@ -625,7 +783,17 @@ export function createCity(svg, map, rawSpec, { onPick, onReady }) {
       nodes.set(device.id, { group, label, glow });
     }
 
-    signs.forEach(placeSign);
+    extras.forEach((extra) => extra.draw());
+    for (const item of scenery.filter((x) => x.kind === "bigtree")) {
+      // Velký strom na náměstí svítí pořád, jeho záře dýchá stejně jako záře budov.
+      const glow = document.createElement("div");
+      glow.className = "glow tall big";
+      glow.dataset.state = "up";
+      const [wx, wy] = view.project([item.x, item.y, item.scale * 0.45]);
+      glow.style.transform = `translate(${wx.toFixed(1)}px, ${wy.toFixed(1)}px)`;
+      glow.append(document.createElement("div"));
+      glowLayer.append(glow);
+    }
     sceneLayer.append(slabs, cableLayer);
     syncCables(true);
   }
@@ -848,6 +1016,13 @@ export function createCity(svg, map, rawSpec, { onPick, onReady }) {
   /** První stavba: budovy vyrůstají od brány, 420 ms na budovu. */
   function intro() {
     introStarted = true;
+    // Najetí kamery: začne na celé krajině z dálky a během stavby města se přiblíží na síť.
+    if (!reducedMotion.matches) {
+      const wide = HOME_ZOOM * 0.68;
+      Object.assign(cam, { zoom: wide, x: cx * (1 - wide), y: (cy - 1.2 * S) * (1 - wide) });
+      applyCamera();
+      animateCamera(home, 3200);
+    }
     const level = levelsOf(snapshot);
     const mapOrder = (d) => map.buildings.findIndex((b) => b.id === d.buildingId);
     const order = placed().sort((a, b) => level.get(a.id) - level.get(b.id) || mapOrder(a) - mapOrder(b));
@@ -938,9 +1113,9 @@ export function createCity(svg, map, rawSpec, { onPick, onReady }) {
     return toUser(box.left + box.width / 2, box.top + box.height / 2);
   }
 
-  function animateCamera(target) {
+  function animateCamera(target, ms = 450) {
     const from = { ...cam };
-    tween(450, (k) => {
+    tween(ms, (k) => {
       cam.zoom = from.zoom + (target.zoom - from.zoom) * k;
       cam.x = from.x + (target.x - from.x) * k;
       cam.y = from.y + (target.y - from.y) * k;

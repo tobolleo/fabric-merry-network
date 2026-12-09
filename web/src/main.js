@@ -27,7 +27,15 @@ const MONITOR_STATES = ["up", "down"];
 // Parta přiběhne (0,9 s), chvíli buší kladivem a pak se zařízení opraví.
 const REPAIR_MS = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2400;
 const GUIDE_KEY = "northpole-guide-seen";
-const city = createCity($("city"), map, spec, { onPick: select, onReady: showGuide });
+const city = createCity($("city"), map, spec, {
+  onPick: select,
+  onReady: showGuide,
+  // Vyhnat Krampuse = opravit zdroj, stejná cesta jako Opravit v Ladění.
+  onExpel: (id) => {
+    dismissGuide();
+    repair(id);
+  },
+});
 
 /**
  * Průvodce jen při prvním spuštění: skřítek stojí u budovy a ukáže, že výpadek se vyvolává v Ladění.

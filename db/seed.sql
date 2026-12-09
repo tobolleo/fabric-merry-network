@@ -9,9 +9,10 @@
 -- are stored here. A worker advances effective one hop at a time.
 -- The kickoff seed table gives one label
 -- per device, so name and nickname are that same label.
--- Each device has one row in device_buildings. The building id is
--- bld-<device id> until the static map assigns its own ids.
--- A fresh seed is case A: 13 devices up, 15 dependencies, 0 incidents.
+-- Each device has one row in device_buildings. The first 13 devices sit on
+-- bld-<device id>. The 10 devices in Předměstí and Sklady sit on the free
+-- lots of the static map (web/map.json): bld-predmesti-1..6, bld-sklady-1..4.
+-- A fresh seed is case A: 23 devices up, 27 dependencies, 0 incidents.
 
 BEGIN;
 
@@ -116,7 +117,17 @@ INSERT INTO devices (id, name, nickname, type, segment) VALUES
   ('sw-office', 'Rozvodna Kancelář', 'Rozvodna Kancelář', 'switch', 'kancelar'),
   ('ap-office', 'Lampa na náměstí', 'Lampa na náměstí', 'ap', 'kancelar'),
   ('pc-support', 'Domek podpory', 'Domek podpory', 'endpoint', 'kancelar'),
-  ('nas-backup', 'Archiv přání', 'Archiv přání', 'server', 'kancelar');
+  ('nas-backup', 'Archiv přání', 'Archiv přání', 'server', 'kancelar'),
+  ('sw-branch', 'Rozvodna Předměstí', 'Rozvodna Předměstí', 'switch', 'predmesti'),
+  ('srv-print', 'Tiskárna přání', 'Tiskárna přání', 'server', 'predmesti'),
+  ('svc-letters', 'Dopisová služba', 'Dopisová služba', 'service', 'predmesti'),
+  ('ap-branch', 'Lampa u rybníka', 'Lampa u rybníka', 'ap', 'predmesti'),
+  ('pc-elf', 'Chaloupka skřítků', 'Chaloupka skřítků', 'endpoint', 'predmesti'),
+  ('pc-baker', 'Perníková chaloupka', 'Perníková chaloupka', 'endpoint', 'predmesti'),
+  ('sw-store', 'Rozvodna Sklady', 'Rozvodna Sklady', 'switch', 'sklady'),
+  ('db-stock', 'Sklad hraček', 'Sklad hraček', 'database', 'sklady'),
+  ('srv-sleigh', 'Garáž saní', 'Garáž saní', 'server', 'sklady'),
+  ('svc-delivery', 'Rozvoz dárků', 'Rozvoz dárků', 'service', 'sklady');
 
 INSERT INTO dependencies (id, child_id, parent_id, redundancy_group) VALUES
   ('fw-01-on-gw-internet', 'fw-01', 'gw-internet', NULL),
@@ -133,10 +144,35 @@ INSERT INTO dependencies (id, child_id, parent_id, redundancy_group) VALUES
   ('sw-office-on-core-r1', 'sw-office', 'core-r1', NULL),
   ('ap-office-on-sw-office', 'ap-office', 'sw-office', NULL),
   ('pc-support-on-sw-office', 'pc-support', 'sw-office', NULL),
-  ('nas-backup-on-sw-office', 'nas-backup', 'sw-office', NULL);
+  ('nas-backup-on-sw-office', 'nas-backup', 'sw-office', NULL),
+  ('sw-branch-on-sw-office', 'sw-branch', 'sw-office', NULL),
+  ('srv-print-on-sw-branch', 'srv-print', 'sw-branch', NULL),
+  ('svc-letters-on-srv-print', 'svc-letters', 'srv-print', NULL),
+  ('svc-letters-on-db-01', 'svc-letters', 'db-01', NULL),
+  ('ap-branch-on-sw-branch', 'ap-branch', 'sw-branch', NULL),
+  ('pc-elf-on-ap-branch', 'pc-elf', 'ap-branch', NULL),
+  ('pc-baker-on-ap-branch', 'pc-baker', 'ap-branch', NULL),
+  ('sw-store-on-sw-web', 'sw-store', 'sw-web', NULL),
+  ('db-stock-on-sw-store', 'db-stock', 'sw-store', NULL),
+  ('srv-sleigh-on-sw-store', 'srv-sleigh', 'sw-store', NULL),
+  ('svc-delivery-on-db-stock', 'svc-delivery', 'db-stock', NULL),
+  ('svc-delivery-on-srv-sleigh', 'svc-delivery', 'srv-sleigh', NULL);
+
+INSERT INTO device_buildings (device_id, building_id) VALUES
+  ('sw-branch', 'bld-predmesti-1'),
+  ('srv-print', 'bld-predmesti-2'),
+  ('svc-letters', 'bld-predmesti-3'),
+  ('ap-branch', 'bld-predmesti-4'),
+  ('pc-elf', 'bld-predmesti-5'),
+  ('pc-baker', 'bld-predmesti-6'),
+  ('db-stock', 'bld-sklady-1'),
+  ('svc-delivery', 'bld-sklady-2'),
+  ('sw-store', 'bld-sklady-3'),
+  ('srv-sleigh', 'bld-sklady-4');
 
 INSERT INTO device_buildings (device_id, building_id)
-SELECT id, 'bld-' || id FROM devices;
+SELECT id, 'bld-' || id FROM devices
+WHERE id NOT IN (SELECT device_id FROM device_buildings);
 
 INSERT INTO observations (device_id, observed, effective, observed_at, source)
 SELECT id, 'up', 'up', timestamptz '2026-12-09 00:00:00+00', 'seed'
@@ -157,12 +193,12 @@ BEGIN
   SELECT count(*) INTO effective_count FROM observations WHERE effective = 'up';
   SELECT count(*) INTO incident_count FROM incidents;
   SELECT count(*) INTO building_count FROM device_buildings;
-  IF device_count <> 13
-    OR dependency_count <> 15
-    OR observation_count <> 13
-    OR effective_count <> 13
+  IF device_count <> 23
+    OR dependency_count <> 27
+    OR observation_count <> 23
+    OR effective_count <> 23
     OR incident_count <> 0
-    OR building_count <> 13
+    OR building_count <> 23
   THEN
     RAISE EXCEPTION
       'seed counts devices=% dependencies=% up=% effective=% incidents=% buildings=%',

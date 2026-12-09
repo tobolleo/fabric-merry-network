@@ -69,7 +69,7 @@ function measure(points) {
  *                cablePath(parentId, childId) trasu kabelu, scale pixelů na dílek.
  *                Brána (start hlídky) a velká dílna (odkud běží parta) přichází s každým update().
  */
-export function createActors(layer, { getView, home, cablePath, scale }) {
+export function createActors(layer, { getView, home, cablePath, scale, onExpel }) {
   const actors = new Set();
   const krampuses = new Map(); // zdroj -> actor
   const gifts = new Map(); // zařízení -> actor
@@ -78,6 +78,7 @@ export function createActors(layer, { getView, home, cablePath, scale }) {
   let inspector = null; // { actor, target }
   let guide = null;
   let snapshot = null;
+  let fixingId = null;
   let gatewayId = null;
   let workshopId = null;
   let branch = 0;
@@ -170,6 +171,7 @@ export function createActors(layer, { getView, home, cablePath, scale }) {
       if (!actor) {
         actor = spawn(sprite, world, height);
         actor.g.classList.add("krampus");
+        actor.g.append(expelButton(id));
         krampuses.set(id, actor);
         once(
           actor,
@@ -186,7 +188,27 @@ export function createActors(layer, { getView, home, cablePath, scale }) {
         setSprite(actor, sprite);
         place(actor);
       }
+      actor.g.style.setProperty("--head", `${(height * scale).toFixed(1)}px`);
+      // Během opravy už se nevyhání: parta je na cestě.
+      actor.g.classList.toggle("expelling", fixingId === id);
     }
+  }
+
+  /**
+   * Pulzující tlačítko nad hlavou Krampuse. Vyhnat znamená opravit zdroj, stejně jako Opravit v Ladění.
+   * Krampus se objeví až po diagnostice, takže tlačítko zdroj předem neprozradí.
+   */
+  function expelButton(id) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "expel";
+    button.setAttribute("aria-label", "Vyhnat Krampuse a opravit zařízení");
+    button.innerHTML = `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5l1.6 3.4 3.7.4-2.8 2.5.8 3.7L7 9.6l-3.3 1.9.8-3.7L1.7 5.3l3.7-.4z" fill="currentColor"/></svg><span>Vyhnat</span>`;
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      onExpel?.(id);
+    });
+    return button;
   }
 
   // Dárek: dopadne k zařízení, které parta právě opravila, a pár minut tam leží.
@@ -458,6 +480,7 @@ export function createActors(layer, { getView, home, cablePath, scale }) {
   return {
     update(next, { fixing, gateway, workshop, sources, inspecting }) {
       snapshot = next;
+      fixingId = fixing;
       gatewayId = gateway;
       workshopId = workshop;
       syncInspector(inspecting);

@@ -1,6 +1,23 @@
 {
   "devices": [
     {
+      "id": "ap-branch",
+      "name": "Lampa u rybníka",
+      "nickname": "Lampa u rybníka",
+      "type": "ap",
+      "segment": "predmesti",
+      "buildingId": "bld-predmesti-4",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "ap-branch-on-sw-branch",
+          "parentId": "sw-branch",
+          "redundancyGroup": null
+        }
+      ]
+    },
+    {
       "id": "ap-office",
       "name": "Lampa na náměstí",
       "nickname": "Lampa na náměstí",
@@ -64,6 +81,23 @@
         {
           "id": "db-01-on-sw-web",
           "parentId": "sw-web",
+          "redundancyGroup": null
+        }
+      ]
+    },
+    {
+      "id": "db-stock",
+      "name": "Sklad hraček",
+      "nickname": "Sklad hraček",
+      "type": "database",
+      "segment": "sklady",
+      "buildingId": "bld-sklady-1",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "db-stock-on-sw-store",
+          "parentId": "sw-store",
           "redundancyGroup": null
         }
       ]
@@ -141,6 +175,40 @@
       ]
     },
     {
+      "id": "pc-baker",
+      "name": "Perníková chaloupka",
+      "nickname": "Perníková chaloupka",
+      "type": "endpoint",
+      "segment": "predmesti",
+      "buildingId": "bld-predmesti-6",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "pc-baker-on-ap-branch",
+          "parentId": "ap-branch",
+          "redundancyGroup": null
+        }
+      ]
+    },
+    {
+      "id": "pc-elf",
+      "name": "Chaloupka skřítků",
+      "nickname": "Chaloupka skřítků",
+      "type": "endpoint",
+      "segment": "predmesti",
+      "buildingId": "bld-predmesti-5",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "pc-elf-on-ap-branch",
+          "parentId": "ap-branch",
+          "redundancyGroup": null
+        }
+      ]
+    },
+    {
       "id": "pc-support",
       "name": "Domek podpory",
       "nickname": "Domek podpory",
@@ -152,6 +220,101 @@
       "dependencies": [
         {
           "id": "pc-support-on-sw-office",
+          "parentId": "sw-office",
+          "redundancyGroup": null
+        }
+      ]
+    },
+    {
+      "id": "srv-print",
+      "name": "Tiskárna přání",
+      "nickname": "Tiskárna přání",
+      "type": "server",
+      "segment": "predmesti",
+      "buildingId": "bld-predmesti-2",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "srv-print-on-sw-branch",
+          "parentId": "sw-branch",
+          "redundancyGroup": null
+        }
+      ]
+    },
+    {
+      "id": "srv-sleigh",
+      "name": "Garáž saní",
+      "nickname": "Garáž saní",
+      "type": "server",
+      "segment": "sklady",
+      "buildingId": "bld-sklady-4",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "srv-sleigh-on-sw-store",
+          "parentId": "sw-store",
+          "redundancyGroup": null
+        }
+      ]
+    },
+    {
+      "id": "svc-delivery",
+      "name": "Rozvoz dárků",
+      "nickname": "Rozvoz dárků",
+      "type": "service",
+      "segment": "sklady",
+      "buildingId": "bld-sklady-2",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "svc-delivery-on-db-stock",
+          "parentId": "db-stock",
+          "redundancyGroup": null
+        },
+        {
+          "id": "svc-delivery-on-srv-sleigh",
+          "parentId": "srv-sleigh",
+          "redundancyGroup": null
+        }
+      ]
+    },
+    {
+      "id": "svc-letters",
+      "name": "Dopisová služba",
+      "nickname": "Dopisová služba",
+      "type": "service",
+      "segment": "predmesti",
+      "buildingId": "bld-predmesti-3",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "svc-letters-on-db-01",
+          "parentId": "db-01",
+          "redundancyGroup": null
+        },
+        {
+          "id": "svc-letters-on-srv-print",
+          "parentId": "srv-print",
+          "redundancyGroup": null
+        }
+      ]
+    },
+    {
+      "id": "sw-branch",
+      "name": "Rozvodna Předměstí",
+      "nickname": "Rozvodna Předměstí",
+      "type": "switch",
+      "segment": "predmesti",
+      "buildingId": "bld-predmesti-1",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "sw-branch-on-sw-office",
           "parentId": "sw-office",
           "redundancyGroup": null
         }
@@ -170,6 +333,23 @@
         {
           "id": "sw-office-on-core-r1",
           "parentId": "core-r1",
+          "redundancyGroup": null
+        }
+      ]
+    },
+    {
+      "id": "sw-store",
+      "name": "Rozvodna Sklady",
+      "nickname": "Rozvodna Sklady",
+      "type": "switch",
+      "segment": "sklady",
+      "buildingId": "bld-sklady-3",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "sw-store-on-sw-web",
+          "parentId": "sw-web",
           "redundancyGroup": null
         }
       ]
@@ -233,6 +413,12 @@
   ],
   "dependencies": [
     {
+      "id": "ap-branch-on-sw-branch",
+      "childId": "ap-branch",
+      "parentId": "sw-branch",
+      "redundancyGroup": null
+    },
+    {
       "id": "ap-office-on-sw-office",
       "childId": "ap-office",
       "parentId": "sw-office",
@@ -254,6 +440,12 @@
       "id": "db-01-on-sw-web",
       "childId": "db-01",
       "parentId": "sw-web",
+      "redundancyGroup": null
+    },
+    {
+      "id": "db-stock-on-sw-store",
+      "childId": "db-stock",
+      "parentId": "sw-store",
       "redundancyGroup": null
     },
     {
@@ -287,8 +479,62 @@
       "redundancyGroup": null
     },
     {
+      "id": "pc-baker-on-ap-branch",
+      "childId": "pc-baker",
+      "parentId": "ap-branch",
+      "redundancyGroup": null
+    },
+    {
+      "id": "pc-elf-on-ap-branch",
+      "childId": "pc-elf",
+      "parentId": "ap-branch",
+      "redundancyGroup": null
+    },
+    {
       "id": "pc-support-on-sw-office",
       "childId": "pc-support",
+      "parentId": "sw-office",
+      "redundancyGroup": null
+    },
+    {
+      "id": "srv-print-on-sw-branch",
+      "childId": "srv-print",
+      "parentId": "sw-branch",
+      "redundancyGroup": null
+    },
+    {
+      "id": "srv-sleigh-on-sw-store",
+      "childId": "srv-sleigh",
+      "parentId": "sw-store",
+      "redundancyGroup": null
+    },
+    {
+      "id": "svc-delivery-on-db-stock",
+      "childId": "svc-delivery",
+      "parentId": "db-stock",
+      "redundancyGroup": null
+    },
+    {
+      "id": "svc-delivery-on-srv-sleigh",
+      "childId": "svc-delivery",
+      "parentId": "srv-sleigh",
+      "redundancyGroup": null
+    },
+    {
+      "id": "svc-letters-on-db-01",
+      "childId": "svc-letters",
+      "parentId": "db-01",
+      "redundancyGroup": null
+    },
+    {
+      "id": "svc-letters-on-srv-print",
+      "childId": "svc-letters",
+      "parentId": "srv-print",
+      "redundancyGroup": null
+    },
+    {
+      "id": "sw-branch-on-sw-office",
+      "childId": "sw-branch",
       "parentId": "sw-office",
       "redundancyGroup": null
     },
@@ -296,6 +542,12 @@
       "id": "sw-office-on-core-r1",
       "childId": "sw-office",
       "parentId": "core-r1",
+      "redundancyGroup": null
+    },
+    {
+      "id": "sw-store-on-sw-web",
+      "childId": "sw-store",
+      "parentId": "sw-web",
       "redundancyGroup": null
     },
     {

@@ -1,10 +1,14 @@
 {
-  "note": "Statická mapa města. Jednotky jsou dílky mřížky, x a y leží na zemi. Budova má vlastní id a typ, zařízení na ni posadí buildingId z API. Kabely jsou trasy mezi dvěma budovami; dvojice bez trasy dostane rovný kabel ve tvaru L. Okrsek má cedulku s názvem: `sign` je její střed a osa desky (x nebo y), místo je volné mezi budovami a stromky.",
+  "note": "Statická mapa města. Jednotky jsou dílky mřížky, x a y leží na zemi. Budova má vlastní id a typ, zařízení na ni posadí buildingId z API. Kabely jsou trasy mezi dvěma budovami; dvojice bez trasy dostane rovný kabel ve tvaru L. Okrsek má cedulku s názvem: `sign` je její střed a osa desky (x nebo y), místo je volné mezi budovami a stromky. Budova s `kind: null` je volná parcela: postaví se na ní budova podle typu zařízení, které backend na její id posadí. `decor`, `ground` a `forest` jsou jen kulisa, nejsou to zařízení.",
   "slabs": [
     { "segment": "edge", "name": "Okraj", "x": 0, "y": 0, "w": 2.7, "d": 5.6, "sign": { "x": 2.35, "y": 4.55, "axis": "y" } },
     { "segment": "core", "name": "Jádro", "x": 0, "y": 6.0, "w": 5.6, "d": 2.7, "sign": { "x": 2.25, "y": 8.35, "axis": "x" } },
     { "segment": "dilna", "name": "Dílna", "x": 6.0, "y": 3.1, "w": 8.6, "d": 5.6, "sign": { "x": 13.64, "y": 8.35, "axis": "x" } },
     { "segment": "kancelar", "name": "Kancelář", "x": 0, "y": 9.1, "w": 8.5, "d": 5.7, "sign": { "x": 8.15, "y": 10.42, "axis": "y" } }
+,
+    { "segment": "namesti", "name": "Náměstí", "x": 3.1, "y": 0.4, "w": 2.5, "d": 4.8, "sign": { "x": 4.45, "y": 4.85, "axis": "x" } },
+    { "segment": "predmesti", "name": "Předměstí", "x": 9.0, "y": 9.1, "w": 8.6, "d": 5.7, "sign": { "x": 11.8, "y": 11.95, "axis": "x" } },
+    { "segment": "sklady", "name": "Sklady", "x": 15.0, "y": 3.1, "w": 5.8, "d": 5.6, "sign": { "x": 17.8, "y": 5.9, "axis": "x" } }
   ],
   "buildings": [
     { "id": "bld-gw-internet", "kind": "gateway", "x": 1.35, "y": 1.35 },
@@ -20,7 +24,36 @@
     { "id": "bld-ap-office", "kind": "ap", "x": 1.35, "y": 13.45 },
     { "id": "bld-pc-support", "kind": "endpoint", "x": 4.25, "y": 13.45 },
     { "id": "bld-nas-backup", "kind": "server", "x": 7.15, "y": 13.45 }
+,
+    { "id": "bld-predmesti-1", "kind": null, "x": 10.35, "y": 10.45 },
+    { "id": "bld-predmesti-2", "kind": null, "x": 13.25, "y": 10.45 },
+    { "id": "bld-predmesti-3", "kind": null, "x": 16.15, "y": 10.45 },
+    { "id": "bld-predmesti-4", "kind": null, "x": 10.35, "y": 13.45 },
+    { "id": "bld-predmesti-5", "kind": null, "x": 13.25, "y": 13.45 },
+    { "id": "bld-predmesti-6", "kind": null, "x": 16.15, "y": 13.45 },
+    { "id": "bld-sklady-1", "kind": null, "x": 16.35, "y": 4.45 },
+    { "id": "bld-sklady-2", "kind": null, "x": 19.25, "y": 4.45 },
+    { "id": "bld-sklady-3", "kind": null, "x": 16.35, "y": 7.35 },
+    { "id": "bld-sklady-4", "kind": null, "x": 19.25, "y": 7.35 }
   ],
+  "decor": [
+    { "kind": "bigtree", "x": 4.35, "y": 2.6, "scale": 3.2 },
+    { "kind": "rink", "x": 19.4, "y": 11.4, "w": 2.6, "d": 1.8 },
+    { "kind": "lamp", "x": 19.1, "y": 13.6 },
+    { "kind": "lamp", "x": 22.3, "y": 11.1 },
+    { "kind": "house", "type": "endpoint", "x": -2.0, "y": 2.4, "scale": 0.85 },
+    { "kind": "house", "type": "server", "x": -2.2, "y": 6.6, "scale": 0.7 },
+    { "kind": "house", "type": "endpoint", "x": -2.0, "y": 11.8, "scale": 0.85 },
+    { "kind": "house", "type": "endpoint", "x": 2.6, "y": 17.0, "scale": 0.8 },
+    { "kind": "house", "type": "server", "x": 6.8, "y": 17.1, "scale": 0.7 },
+    { "kind": "house", "type": "endpoint", "x": 12.4, "y": 17.0, "scale": 0.85 },
+    { "kind": "house", "type": "endpoint", "x": 8.4, "y": -1.9, "scale": 0.8 },
+    { "kind": "house", "type": "server", "x": 12.6, "y": -2.0, "scale": 0.7 },
+    { "kind": "house", "type": "endpoint", "x": 17.4, "y": -1.8, "scale": 0.85 },
+    { "kind": "house", "type": "endpoint", "x": 23.2, "y": 6.2, "scale": 0.8 }
+  ],
+  "ground": { "margin": 3.6 },
+  "forest": { "count": 64, "seed": 7 },
   "cables": [
     { "from": "bld-fw-01", "to": "bld-core-r2", "path": [[1.35, 4.25], [1.35, 5.8], [4.25, 5.8], [4.25, 7.35]] },
     { "from": "bld-core-r1", "to": "bld-sw-web", "path": [[1.35, 7.35], [1.35, 8.9], [7.35, 8.9], [7.35, 7.35]] },
@@ -29,6 +62,10 @@
     { "from": "bld-web-02", "to": "bld-eshop", "path": [[10.25, 4.45], [13.15, 4.45], [13.15, 5.9]] },
     { "from": "bld-db-01", "to": "bld-eshop", "path": [[10.25, 7.35], [13.15, 7.35], [13.15, 5.9]] },
     { "from": "bld-sw-office", "to": "bld-pc-support", "path": [[1.35, 10.45], [1.35, 11.95], [4.25, 11.95], [4.25, 13.45]] },
-    { "from": "bld-sw-office", "to": "bld-nas-backup", "path": [[1.35, 10.45], [1.35, 11.95], [7.15, 11.95], [7.15, 13.45]] }
+    { "from": "bld-sw-office", "to": "bld-nas-backup", "path": [[1.35, 10.45], [1.35, 11.95], [7.15, 11.95], [7.15, 13.45]] },
+    { "from": "bld-sw-office", "to": "bld-predmesti-1", "path": [[1.35, 10.45], [1.35, 11.95], [8.75, 11.95], [8.75, 10.45], [10.35, 10.45]] },
+    { "from": "bld-db-01", "to": "bld-predmesti-3", "path": [[10.25, 7.35], [10.25, 8.98], [16.15, 8.98], [16.15, 10.45]] },
+    { "from": "bld-predmesti-4", "to": "bld-predmesti-6", "path": [[10.35, 13.45], [10.35, 14.55], [16.15, 14.55], [16.15, 13.45]] },
+    { "from": "bld-sw-web", "to": "bld-sklady-3", "path": [[7.35, 7.35], [7.35, 8.8], [14.8, 8.8], [14.8, 7.35], [16.35, 7.35]] }
   ]
 }

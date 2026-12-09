@@ -106,12 +106,22 @@ Kresby a role jsou z exportu postav z Claude Design: animované SVG ve `web/char
 - Diagnostika: skřítek s lucernou dojde k zařízení, které agent právě prověřil, a nově zjištěná vazba se od něj natáhne jako kabel.
 - Krampus dopadne k podezřelému zdroji, až ho diagnostika najde (a jen dokud je dole). Velikost S, M, L podle počtu budov,
   které za ním po zjištěných vazbách zhasly. Řetěz vede po těchto vazbách, kolem zhasnuté budovy je okov.
-  Štítek podezřelého zdroje má jantarový vykřičník.
+  Štítek podezřelého zdroje má jantarový vykřičník. Vedle hlavy Krampuse pulzuje tlačítko Vyhnat: opraví zdroj stejně jako
+  Opravit v Ladění (přiběhne parta, `POST /api/events` s `up`).
 - Hlídka: po diagnostice chodí skřítek od brány po zjištěných svítících kabelech a zastaví se před prvním zhasnutým zařízením.
 - Parta: Opravit v Ladění přivolá tři skřítky, buší kladivem, po rozsvícení jednou vyskočí a odejdou. Pak dopadne dárek.
 - Průvodce: při prvním spuštění skřítek u budovy ukáže, že výpadek se vyvolává v Ladění.
 
 Lišta Ladění je vlevo a město se kreslí až vedle ní, aby ji nepřekrývala.
+
+## Kulisa a parcely
+
+- Město stojí v zasněžené krajině (`ground` v `web/map.json`) s lesem (`forest`, generovaný ze seedu), vesnickými domky,
+  náměstím s velkým vánočním stromem, kluzištěm a lampami (`decor`). Kulisa nejsou zařízení: svítí pořád, nedá se na ni
+  kliknout a nemá štítek.
+- Budova s `kind: null` je volná parcela (čárkovaný obrys). Když backend posadí zařízení na její id, postaví se na ní budova
+  podle typu zařízení. Volné parcely jsou v okrscích Předměstí a Sklady.
+- Při načtení kamera najede z celé krajiny na síť. Během otáčení se les kreslí zjednodušeně a po dotočení plně.
 Vrstvy odspodu: zem (SVG), záře a pulsy v kabelech (HTML), budovy a cedule okrsků (SVG), postavy, štítky (HTML), Santa, sníh.
 Co se hýbe pořád, je v HTML: trvalá animace uvnitř SVG by každý snímek překreslila celé město.
 

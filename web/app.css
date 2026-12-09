@@ -232,6 +232,10 @@ code { font-family: var(--np-font-mono); font-size: var(--np-text-12); line-heig
 /* Záře budov: v HTML vrstvě, takže dýchání neskládá znovu celé SVG. */
 .glow { position: absolute; left: -66px; top: -44px; width: 132px; height: 88px; opacity: 0; transition: opacity var(--np-cascade-fade) ease var(--delay, 0ms); }
 .glow.tall { left: -60px; top: -90px; width: 120px; height: 180px; }
+.glow.big { left: -120px; top: -150px; width: 240px; height: 300px; }
+/* Volná parcela: čárkovaný obrys pozemku, kam backend může posadit další zařízení. */
+.lot { fill: rgb(233 238 247 / 0.04); stroke: var(--np-night-5); stroke-width: 1.2; stroke-dasharray: 5 4; stroke-opacity: 0.55; }
+.scenery { pointer-events: none; }
 .glow > div {
   width: 100%; height: 100%; border-radius: 50%; will-change: opacity;
   background: radial-gradient(closest-side, rgb(255 182 72 / 0.42), rgb(255 182 72 / 0.14) 55%, transparent);
@@ -246,6 +250,22 @@ code { font-family: var(--np-font-mono); font-size: var(--np-text-12); line-heig
 .pulse.deg { background: radial-gradient(circle, #FFD9BF 0 2px, rgb(244 123 42 / 0.75) 3px, rgb(244 123 42 / 0.25) 5px, transparent 8px); }
 .pulse.off { display: none; }
 .actor { position: absolute; left: 0; top: 0; will-change: transform; }
+/* Vyhnat: pulzující tlačítko vedle hlavy Krampuse, vpravo, aby ho nezakryl štítek budovy nad ním.
+   Kruh pulzuje přes transform a opacity, takže nic nepřekresluje. */
+.expel {
+  position: absolute; left: calc(var(--head, 80px) * 0.3); top: calc(-0.78 * var(--head, 80px)); width: max-content;
+  transform: translate(0, -50%) scale(var(--inv, 1)); transform-origin: 0 50%;
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 10px; border: 0; border-radius: 999px;
+  background: var(--np-amber); color: var(--np-night-0); font: inherit; font-size: var(--np-text-13); font-weight: 600;
+  cursor: pointer; pointer-events: auto; animation: np-appear 0.4s ease 0.9s both;
+}
+.expel::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--np-amber);
+  animation: np-ring 1.6s ease-out infinite; pointer-events: none;
+}
+.expel:hover { background: var(--np-amber-hover); }
+.expel:focus-visible { outline: none; box-shadow: var(--np-focus-ring); }
+.krampus.expelling .expel { display: none; }
 .actor .sprite { position: absolute; display: block; }
 
 /* řetěz Krampuse, záblesky */
@@ -325,6 +345,7 @@ code { font-family: var(--np-font-mono); font-size: var(--np-text-12); line-heig
 @keyframes np-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 @keyframes np-glow { 0%, 100% { opacity: 1; } 35% { opacity: 0.62; } 52% { opacity: 0.85; } 70% { opacity: 0.55; } }
 @keyframes np-chain { to { stroke-dashoffset: -15; } }
+@keyframes np-ring { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.6, 2); opacity: 0; } }
 @keyframes np-draw { to { stroke-dashoffset: 0; } }
 @keyframes np-appear { from { opacity: 0; } to { opacity: 1; } }
 @keyframes np-fly { from { transform: translate(-320px, 22vh); } to { transform: translate(110vw, 2vh); } }
@@ -335,6 +356,7 @@ code { font-family: var(--np-font-mono); font-size: var(--np-text-12); line-heig
   .bld, .bld .v, .beacon, .cable, .cable .c-lit { transition: none; }
   .halo-red, .bld[data-state="degraded"] .v-up .win, .glow > div, .chain-links, .shackle, .chain.enter, .cable.enter polyline { animation: none; }
   .cable.enter polyline { stroke-dashoffset: 0; }
+  .expel, .expel::before { animation: none; }
   .glow { transition: none; }
   .snow, .santa { display: none; }
 }

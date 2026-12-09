@@ -1,6 +1,6 @@
 // Město jako izometrické SVG. Geometrie budov je z buildings.spec.json (kvádry, hranoly, kužely),
-// pozice ze statické mapy (map.json). Při změně stavu se nic nepřestavuje: mění se jen data-state
-// a průhlednost předkreslených variant. Živé zhasínání přichází ze serveru, město ho jen překreslí.
+// pozice ze statické mapy (map.json). Při změně stavu ani při nové čáře se budovy nepřestavují:
+// mění se jen data-state a průhlednost předkreslených variant. Čáry se přidávají do vlastní vrstvy.
 
 import { CABLE, COLORS, GRID, ICONS, STATE_PALETTE, TIMING, labelAlwaysVisible } from "./theme.js";
 
@@ -165,6 +165,8 @@ export function createCity(svg, map, spec, { onPick }) {
   let signature = "";
   let nodes = new Map(); // deviceId -> { group, label, anchor }
   let cables = [];
+  let cableLayer = null;
+  let deviceBuilding = new Map();
   const lastDepth = new Map();
 
   function build(snapshot) {
@@ -201,27 +203,8 @@ export function createCity(svg, map, spec, { onPick }) {
     }
 
     const placed = snapshot.devices.filter((d) => buildingsById.has(d.buildingId));
-    const deviceBuilding = new Map(placed.map((d) => [d.id, buildingsById.get(d.buildingId)]));
-
-    const links = snapshot.dependencies ?? [];
-    const cableLayer = el("g", { class: "cables" });
-    for (const dep of links) {
-      const from = deviceBuilding.get(dep.parentId);
-      const to = deviceBuilding.get(dep.childId);
-      if (!from || !to) continue;
-      const points = fmt(cablePath(map, from, to).map(([x, y]) => [x, y, GRID.slabHeight]));
-      const w = CABLE.width * S;
-      const pair = dep.redundancyGroup !== null;
-      const line = (cls, width) => `<polyline class="${cls}" points="${points}" stroke-width="${width}"/>`;
-      const g = el(
-        "g",
-        { class: "cable", "data-parent": dep.parentId },
-        `<g class="c-dark">${line("dark", pair ? w * 3 : w)}${pair ? line("gap", w) : ""}</g>` +
-          `<g class="c-lit">${line("glow", w * 5)}${line("core", pair ? w * 3 : w)}${pair ? line("gap", w) : ""}</g>`,
-      );
-      cableLayer.append(g);
-      cables.push({ g, parentId: dep.parentId });
-    }
+    deviceBuilding = new Map(placed.map((d) => [d.id, buildingsById.get(d.buildingId)]));
+    cableLayer = el("g", { class: "cables" });
 
     const buildingLayer = el("g", { class: "buildings" });
     const labelLayer = el("g", { class: "labels" });
@@ -283,15 +266,41 @@ export function createCity(svg, map, spec, { onPick }) {
     text.setAttribute("x", (-width / 2 + 24).toFixed(1));
   }
 
+  function syncCables(snapshot) {
+    const links = snapshot.dependencies ?? [];
+    const wanted = new Map(links.map((dep) => [dep.id, dep]));
+    for (const cable of cables) {
+      if (!wanted.has(cable.id)) cable.g.remove();
+    }
+    cables = cables.filter((cable) => wanted.has(cable.id));
+    const have = new Set(cables.map((cable) => cable.id));
+    for (const dep of links) {
+      if (have.has(dep.id)) continue;
+      const from = deviceBuilding.get(dep.parentId);
+      const to = deviceBuilding.get(dep.childId);
+      if (!from || !to) continue;
+      const points = fmt(cablePath(map, from, to).map(([x, y]) => [x, y, GRID.slabHeight]));
+      const w = CABLE.width * S;
+      const pair = dep.redundancyGroup !== null;
+      const line = (cls, width) => `<polyline class="${cls}" points="${points}" stroke-width="${width}"/>`;
+      const g = el(
+        "g",
+        { class: "cable", "data-parent": dep.parentId },
+        `<g class="c-dark">${line("dark", pair ? w * 3 : w)}${pair ? line("gap", w) : ""}</g>` +
+          `<g class="c-lit">${line("glow", w * 5)}${line("core", pair ? w * 3 : w)}${pair ? line("gap", w) : ""}</g>`,
+      );
+      cableLayer.append(g);
+      cables.push({ id: dep.id, g, parentId: dep.parentId });
+    }
+  }
+
   function update(snapshot, selectedId) {
-    const next = JSON.stringify([
-      snapshot.devices.map((d) => [d.id, d.buildingId, d.nickname]),
-      (snapshot.dependencies ?? []).map((d) => d.id),
-    ]);
+    const next = JSON.stringify(snapshot.devices.map((d) => [d.id, d.buildingId, d.nickname]));
     if (next !== signature) {
       build(snapshot);
       signature = next;
     }
+    syncCables(snapshot);
     const byId = new Map(snapshot.devices.map((d) => [d.id, d]));
     // Zhasíná se od zdroje dolů podle depth. Po opravě se rozsvítí stejnou vlnou, proto si hloubku pamatujeme.
     const delays = new Map();

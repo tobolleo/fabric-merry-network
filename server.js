@@ -1,5 +1,6 @@
 import http from "node:http";
 import { Pool } from "pg";
+import { apiError, handleApi } from "./api.js";
 
 const port = Number(process.env.PORT ?? 8000);
 const dev = process.env.NODE_ENV !== "production";
@@ -57,6 +58,7 @@ function page(devices) {
     h1 { margin: 0 0 0.5rem; letter-spacing: -0.03em; }
     p, li { color: #c5d0da; }
     code { color: #9aabba; }
+    a { color: #f2d48a; }
   </style>
 </head>
 <body>
@@ -64,7 +66,7 @@ function page(devices) {
     <h1>fabric-merry</h1>
     <p>${dev
       ? "Node běží přímo na tomhle počítači a po uložení souboru se stránka obnoví."
-      : "Aplikace běží z Docker Compose."} Seznam je seed z Postgresu, ${devices.length} zařízení.</p>
+      : "Aplikace běží z Docker Compose."} Seznam je seed z Postgresu, ${devices.length} zařízení. <a href="/api/docs">API</a></p>
     <ul>${items}</ul>
   </main>
   ${dev ? liveReloadScript : ""}
@@ -78,6 +80,19 @@ const server = http.createServer(async (request, response) => {
   if (request.method === "GET" && url.pathname === "/api/health") {
     response.writeHead(200, { "content-type": "application/json; charset=utf-8" });
     response.end(JSON.stringify(dev ? { ok: true, bootId } : { ok: true }));
+    return;
+  }
+
+  if (url.pathname.startsWith("/api/")) {
+    try {
+      const handled = await handleApi(request, response, pool, url);
+      if (!handled) {
+        response.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+        response.end("Nenalezeno");
+      }
+    } catch (error) {
+      apiError(response, error);
+    }
     return;
   }
 

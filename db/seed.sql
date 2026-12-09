@@ -9,6 +9,8 @@
 -- Effective state, explanations, and incident membership are computed
 -- by the engine from these rows. The kickoff seed table gives one label
 -- per device, so name and nickname are that same label.
+-- Each device has one row in device_buildings. The building id is
+-- bld-<device id> until the static map assigns its own ids.
 -- A fresh seed is case A: 13 devices up, 15 dependencies, 0 incidents.
 
 BEGIN;
@@ -66,6 +68,15 @@ CREATE TABLE IF NOT EXISTS observations (
   )
 );
 
+CREATE TABLE IF NOT EXISTS device_buildings (
+  device_id text PRIMARY KEY REFERENCES devices (id) ON DELETE CASCADE,
+  building_id text NOT NULL,
+  CONSTRAINT device_buildings_building_unique UNIQUE (building_id),
+  CONSTRAINT device_buildings_building_id_format CHECK (
+    building_id ~ '^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$'
+  )
+);
+
 -- opened_at stays for as long as that root cause is active.
 CREATE TABLE IF NOT EXISTS incidents (
   id text PRIMARY KEY,
@@ -82,6 +93,7 @@ TRUNCATE TABLE
   incidents,
   observations,
   dependencies,
+  device_buildings,
   devices
 RESTART IDENTITY CASCADE;
 
@@ -117,6 +129,9 @@ INSERT INTO dependencies (id, child_id, parent_id, redundancy_group) VALUES
   ('pc-support-on-sw-office', 'pc-support', 'sw-office', NULL),
   ('nas-backup-on-sw-office', 'nas-backup', 'sw-office', NULL);
 
+INSERT INTO device_buildings (device_id, building_id)
+SELECT id, 'bld-' || id FROM devices;
+
 INSERT INTO observations (device_id, observed, observed_at, source)
 SELECT id, 'up', timestamptz '2026-12-09 00:00:00+00', 'seed'
 FROM devices;
@@ -127,19 +142,22 @@ DECLARE
   dependency_count integer;
   observation_count integer;
   incident_count integer;
+  building_count integer;
 BEGIN
   SELECT count(*) INTO device_count FROM devices;
   SELECT count(*) INTO dependency_count FROM dependencies;
   SELECT count(*) INTO observation_count FROM observations WHERE observed = 'up';
   SELECT count(*) INTO incident_count FROM incidents;
+  SELECT count(*) INTO building_count FROM device_buildings;
   IF device_count <> 13
     OR dependency_count <> 15
     OR observation_count <> 13
     OR incident_count <> 0
+    OR building_count <> 13
   THEN
     RAISE EXCEPTION
-      'seed counts devices=% dependencies=% up=% incidents=%',
-      device_count, dependency_count, observation_count, incident_count;
+      'seed counts devices=% dependencies=% up=% incidents=% buildings=%',
+      device_count, dependency_count, observation_count, incident_count, building_count;
   END IF;
 END $$;
 

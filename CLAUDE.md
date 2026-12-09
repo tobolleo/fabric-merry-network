@@ -10,7 +10,8 @@ Diagnostiku a mapu určuje [docs/CONTRACT.md](docs/CONTRACT.md). Před sekcí 4 
 - Povinná závislost (`redundancy_group` null) musí běžet. Ve skupině stačí jeden rodič.
 - Zdroj je uzel, který hlásí `down` a jeho skupiny drží.
 - Víc `down` dětí za jedním neviditelným rodičem je jedna podezřelá skupina.
-- Každé zařízení má právě jedno `buildingId`. Jedna budova patří jednomu zařízení.
-- `GET /api/topology` vrací zařízení, `buildingId`, stav i závislosti. Frontend je na statickou mapu jen promítne.
+- Každé zařízení má právě jeden řádek v `device_buildings`. Jedna budova patří jednomu zařízení.
+- `GET /api/devices` a `GET /api/topology` vrací zařízení, `buildingId`, stav i závislosti. Frontend je na statickou mapu jen promítne.
+- `PATCH /api/devices/:id` nemění id ani pozorovaný stav. Dokumentace je na `/api/docs`.
 
 Aplikace je `server.js` a Postgres (`db/seed.sql`). Engine diagnostiku zatím nepočítá.

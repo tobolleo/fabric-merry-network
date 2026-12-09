@@ -2,7 +2,7 @@
 
 Síť jako vánoční město. Po výpadku se označí pravděpodobný zdroj a vznikne jeden incident. Porota hodnotí spustitelnost, použitelnost a srozumitelnost.
 
-Diagnostiku a mapu určuje [docs/CONTRACT.md](docs/CONTRACT.md). Před sekcí 4 a rozmístěním v `kickoff.md` má přednost ve dvou bodech: zařízení, které hlásí `down` a jeho rodič je mimo dohled (`unknown`), není zdroj, ale je podezřelé; budovy jsou statická mapa s id, ne rozmístění přes dagre. Před změnou enginu, incidentů, mapy nebo vysvětlení si kontrakt přečti a drž se ho.
+Smysl celku je v [DOCS.md](DOCS.md): sledování ukazuje jen stav budov, diagnostika je oddělený proces a vazby zjišťuje až ona. Pravidla jsou v [docs/CONTRACT.md](docs/CONTRACT.md). Před sekcí 4 a rozmístěním v `kickoff.md` má přednost ve dvou bodech: zařízení, které hlásí `down` a jeho rodič je mimo dohled (`unknown`), není zdroj, ale je podezřelé; budovy jsou statická mapa s id, ne rozmístění přes dagre. Před změnou enginu, incidentů, mapy nebo vysvětlení si kontrakt přečti a drž se ho.
 
 - Jeden průchod shora dolů. Žádný druhý algoritmus od spadlého zařízení.
 - Vlastní stav je teď jen `up` nebo `down`. `degraded` a `unknown` nepřidávej.

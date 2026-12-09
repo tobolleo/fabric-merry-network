@@ -12,7 +12,7 @@ Kde se to liší od `kickoff.md` sekce 4: kickoff u `observed = down` a požadav
 
 ## Průchod
 
-Při každé události se celý graf přepočte jednou, shora dolů. Rodič dřív než dítě. Diagnostika je verdikt toho průchodu.
+Diagnostika je oddělený proces. Sledování jí graf nedává. Až se připojí k zařízením a vazby zjistí, přepočte je jednou, shora dolů. Rodič dřív než dítě. Verdikt je výsledek toho průchodu. Smysl rozdělení je v [DOCS.md](../DOCS.md).
 
 Žádný druhý algoritmus, který by vyrážel od spadlého zařízení. Před průchodem není jasné, který `down` je zdroj a který je jen následek.
 
@@ -60,7 +60,7 @@ Mapa je staticky vygenerovaná. Každá budova v ní má vlastní identifikátor
 
 Každé zařízení má právě jednu vazbu na id budovy. Jedna budova patří jednomu zařízení. Vazba je tabulka `device_buildings` (`device_id`, `building_id`), ne sloupec na `devices`. V JSON odpovědi je pole `buildingId`. Než existuje statická mapa, seed dává budově id `bld-<id zařízení>`.
 
-Závislosti zůstávají v tabulce `dependencies`, mezi zařízeními. Čára na mapě spojuje budovy těch dvou zařízení.
+Závislosti zůstávají v tabulce `dependencies`, mezi zařízeními. Sledování je nekreslí. Čára mezi budovami se objeví, až když diagnostika vazbu zjistí a vypíše ji.
 
 `GET /api/devices` vrátí seznam. Každé zařízení nese `buildingId` a `effective`. `GET /api/devices/:id` vrátí jedno. `GET /api/topology` vrátí zařízení a součet stavů. Vazby v těchto odpovědích nejsou. Frontend podle `buildingId` zařízení posadí na budovu a podle `effective` ho vykreslí.
 

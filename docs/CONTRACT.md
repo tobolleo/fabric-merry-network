@@ -4,7 +4,7 @@ Dohodnuto 2026-12-09. Mapa ukazuje jen stav budov. `effective` je uložený v `o
 
 Vlastní stav je teď jen `up` nebo `down`. `degraded` a `unknown` se nepoužívají a `POST /api/events` je odmítne. `impacted` zůstává: to je stav dítěte, ne vlastní hlášení.
 
-Frontend kreslí podle uloženého `effective`. Veřejné čtení (`GET /api/devices`, `GET /api/devices/:id`, `GET /api/topology`, odpověď `POST /api/events`) neobsahuje `observed` ani závislosti. `effective` je `up`, `down` nebo `impacted`.
+Frontend kreslí stav budovy. Veřejné čtení (`GET /api/devices`, `GET /api/devices/:id`, `GET /api/topology`, odpověď `POST /api/events`) neobsahuje `observed`, závislosti ani rozdíl mezi `down` a `impacted`. Uložené `impacted` odchází jako `down`. Skutečné `effective` zůstává v `observations` a v admin čtení. Diagnostika ho čte z databáze, ne z mapy.
 
 Admin čtení, které mapa nepoužívá, vrací oba stavy: `GET /api/admin/devices`, `GET /api/admin/devices/:id`, `GET /api/admin/topology`. Přihlášení na něm není.
 
@@ -62,7 +62,11 @@ Každé zařízení má právě jednu vazbu na id budovy. Jedna budova patří j
 
 Závislosti zůstávají v tabulce `dependencies`, mezi zařízeními. Sledování je nekreslí. Čára mezi budovami se objeví, až když diagnostika vazbu zjistí a vypíše ji.
 
-`GET /api/devices` vrátí seznam. Každé zařízení nese `buildingId` a `effective`. `GET /api/devices/:id` vrátí jedno. `GET /api/topology` vrátí zařízení a součet stavů. Vazby v těchto odpovědích nejsou. Frontend podle `buildingId` zařízení posadí na budovu a podle `effective` ho vykreslí.
+`GET /api/devices` vrátí seznam. Každé zařízení nese `buildingId` a stav budovy. `GET /api/devices/:id` vrátí jedno. `GET /api/topology` vrátí zařízení a součet stavů. Vazby v těchto odpovědích nejsou. Frontend podle `buildingId` zařízení posadí na budovu a podle stavu ho vykreslí. `down` a `impacted` kreslí stejně.
+
+Okno budovy ukazuje jen ten stav, okrsek a jméno. Žádné vazby a žádné rozbít.
+
+`GET /api/debug/devices` vrací `id`, `nickname` a `observed`. Bez `effective` a bez vazeb. Lišta Ladění podle `observed` volá `POST /api/events`. Mapa ten endpoint jako kresbu budov nepoužívá.
 
 `POST /api/devices` zařízení přidá, založí vazbu na volnou budovu a nastaví pozorovaný stav `up`. `DELETE /api/devices/:id` smaže zařízení včetně vazby, závislostí a pozorování. `PATCH /api/devices/:id` mění `name`, `nickname`, `type`, `segment` nebo `buildingId`. Id a pozorovaný stav se tudy nemění.
 

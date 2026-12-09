@@ -7,8 +7,9 @@
   },
   "servers": [{ "url": "/" }],
   "tags": [
-    { "name": "devices", "description": "Stav pro mapu. Jen effective." },
-    { "name": "admin", "description": "Vlastní i zděděný stav. Frontend mapy to nečte." }
+    { "name": "devices", "description": "Stav budov pro mapu. down a impacted vypadají stejně." },
+    { "name": "admin", "description": "Skutečné effective, observed a vazby. Frontend mapy to nečte." },
+    { "name": "debug", "description": "Vlastní hlášení pro vyvolání výpadku. Bez effective a bez vazeb." }
   ],
   "paths": {
     "/api/devices": {
@@ -16,7 +17,7 @@
         "tags": ["devices"],
         "operationId": "listDevices",
         "summary": "Seznam zařízení",
-        "description": "Každé zařízení nese id budovy, pozorovaný stav a své závislosti na rodiče.",
+        "description": "Stav budov. Uložené impacted se vrací jako down. Bez observed a bez vazeb.",
         "responses": {
           "200": {
             "description": "Seznam zařízení",
@@ -125,7 +126,7 @@
         "tags": ["devices"],
         "operationId": "recordEvent",
         "summary": "Změnit pozorovaný stav",
-        "description": "Zapíše vlastní stav jednoho zařízení a hned jeho effective. Povolené jsou jen up a down. Rozbít je down, opravit je up. Effective sousedů posouvá worker po jednom skoku. Jejich observed se nemění.",
+        "description": "Zapíše vlastní stav jednoho zařízení a hned jeho effective. Povolené jsou jen up a down. Rozbít je down, opravit je up. Effective sousedů posouvá worker po jednom skoku. Jejich observed se nemění. Veřejná odpověď skládá impacted do down.",
         "requestBody": {
           "required": true,
           "content": {
@@ -261,12 +262,39 @@
         }
       }
     },
+    "/api/debug/devices": {
+      "get": {
+        "tags": ["debug"],
+        "operationId": "debugDevices",
+        "summary": "Vlastní hlášení pro ladění",
+        "description": "Jen id, přezdívka a observed. Lišta Ladění podle toho volá POST /api/events. Mapa to jako stav budov nečte.",
+        "responses": {
+          "200": {
+            "description": "Zařízení a jejich vlastní hlášení",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["devices"],
+                  "properties": {
+                    "devices": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/DebugDevice" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/topology": {
       "get": {
         "tags": ["devices"],
         "operationId": "getTopology",
         "summary": "Stav budov",
-        "description": "Jen effective každého zařízení a součet. Vazby tu nejsou.",
+        "description": "Stav každé budovy a součet. Uložené impacted je down, aby mapa nepoznala zdroj. Vazby tu nejsou.",
         "responses": {
           "200": {
             "description": "Stav budov pro mapu",
@@ -316,9 +344,15 @@
           "redundancyGroup": { "type": "string", "nullable": true }
         }
       },
+      "VisibleState": {
+        "type": "string",
+        "enum": ["up", "down", "degraded", "unknown"],
+        "description": "Stav budovy na mapě. Uložené impacted se vrací jako down."
+      },
       "Effective": {
         "type": "string",
-        "enum": ["up", "down", "impacted"]
+        "enum": ["up", "down", "impacted"],
+        "description": "Uložený effective. Vidí ho admin a diagnostika, ne mapa."
       },
       "Device": {
         "type": "object",
@@ -330,25 +364,36 @@
           "type": { "$ref": "#/components/schemas/DeviceType" },
           "segment": { "type": "string", "example": "core" },
           "buildingId": { "$ref": "#/components/schemas/Id", "example": "bld-core-r1" },
-          "effective": { "$ref": "#/components/schemas/Effective" }
+          "effective": { "$ref": "#/components/schemas/VisibleState" }
+        }
+      },
+      "DebugDevice": {
+        "type": "object",
+        "required": ["id", "nickname", "observed"],
+        "properties": {
+          "id": { "$ref": "#/components/schemas/Id" },
+          "nickname": { "type": "string", "example": "Nová radnice" },
+          "observed": { "$ref": "#/components/schemas/Observed" }
         }
       },
       "AdminDevice": {
-        "allOf": [
-          { "$ref": "#/components/schemas/Device" },
-          {
-            "type": "object",
-            "required": ["observed", "observedAt", "dependencies"],
-            "properties": {
-              "observed": { "$ref": "#/components/schemas/Observed" },
-              "observedAt": { "type": "string", "format": "date-time" },
-              "dependencies": {
-                "type": "array",
-                "items": { "$ref": "#/components/schemas/ParentDependency" }
-              }
-            }
+        "type": "object",
+        "required": ["id", "name", "nickname", "type", "segment", "buildingId", "effective", "observed", "observedAt", "dependencies"],
+        "properties": {
+          "id": { "$ref": "#/components/schemas/Id" },
+          "name": { "type": "string" },
+          "nickname": { "type": "string" },
+          "type": { "$ref": "#/components/schemas/DeviceType" },
+          "segment": { "type": "string" },
+          "buildingId": { "$ref": "#/components/schemas/Id" },
+          "effective": { "$ref": "#/components/schemas/Effective" },
+          "observed": { "$ref": "#/components/schemas/Observed" },
+          "observedAt": { "type": "string", "format": "date-time" },
+          "dependencies": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ParentDependency" }
           }
-        ]
+        }
       },
       "DeviceList": {
         "type": "object",

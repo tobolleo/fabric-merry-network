@@ -22,7 +22,8 @@ const [map, spec] = await Promise.all([
   fetch("/buildings.spec.json").then((r) => r.json()),
 ]);
 
-const ui = { snapshot: null, selected: null, openIncident: null, legend: false, error: null, busy: false };
+const ui = { snapshot: null, selected: null, openIncident: null, legend: false, error: null, busy: false, debug: [] };
+const MONITOR_STATES = ["up", "down"];
 const city = createCity($("city"), map, spec, { onPick: select });
 const segmentNames = new Map(map.slabs.map((s) => [s.segment, s.name]));
 
@@ -56,13 +57,18 @@ async function refresh() {
     const topology = await data.loadTopology();
     const snapshot = topology.summary ? topology : evaluate(topology);
     if (data.source === "api") {
-      const diagnosis = await data.loadDiagnosis();
-      const suspects = new Set(diagnosis.suspects ?? []);
+      const [diagnosis, debug] = await Promise.all([data.loadDiagnosis(), data.loadDebug()]);
       snapshot.dependencies = diagnosis.links ?? [];
       snapshot.suspects = diagnosis.suspects ?? [];
-      snapshot.devices = snapshot.devices.map((device) => ({ ...device, marked: suspects.has(device.id) }));
       ui.diagnosis = diagnosis;
+      ui.debug = debug.devices;
       if (diagnosis.error) ui.error = diagnosis.error;
+    } else {
+      ui.debug = snapshot.devices.map((device) => ({
+        id: device.id,
+        nickname: device.nickname,
+        observed: device.observed,
+      }));
     }
     ui.snapshot = snapshot;
     if (!ui.diagnosis?.error) ui.error = null;
@@ -85,8 +91,12 @@ async function act(run) {
   await refresh();
 }
 
+function shownStates() {
+  return data.source === "api" ? MONITOR_STATES : STATES;
+}
+
 function renderHeader(s) {
-  $("counts").innerHTML = STATES.map(
+  $("counts").innerHTML = shownStates().map(
     (st) => `<span class="count">${icon(st)}<strong>${s.summary[st]}</strong><span>${COUNT_WORDS[st]}</span></span>`,
   ).join("");
   const n = (s.incidents ?? []).length;
@@ -152,42 +162,12 @@ function renderBanner(s) {
     .join("");
 }
 
-function deviceNote(d, s) {
-  if (d.isRootCause) return "pravděpodobný zdroj incidentu";
-  if (d.marked) return "podezřelý zdroj";
-  if (d.suspect) return "podezřelé, zařízení nad ním není vidět";
-  if (d.effective === "impacted") {
-    if (!d.blamedRoots?.length) return "nedostupné";
-    const roots = d.blamedRoots.map((id) => esc(byId(id).nickname)).join(", ");
-    return d.masked ? `hlásí výpadek, vysvětluje ho ${roots}` : `samo běží, čeká na ${roots}`;
-  }
-  if (d.effective === "unknown") return "stav nevíme";
-  if (d.effective === "degraded") return "odpovídá s chybami";
-  if (d.effective === "down") return "neodpovídá";
-  if ((s.incidents ?? []).some((i) => i.survivedByRedundancy.includes(d.id))) return "běží díky redundanci";
-  return "v provozu";
-}
-
-function renderDetail(s) {
+function renderDetail() {
   const panel = $("detail");
   const d = ui.selected && byId(ui.selected);
   panel.hidden = !d;
   if (!d) return;
   const building = spec.buildings[map.buildings.find((b) => b.id === d.buildingId)?.kind ?? d.type];
-  const dependencies = d.dependencies ?? [];
-  const groupSize = new Map();
-  for (const dep of dependencies) {
-    if (dep.redundancyGroup) groupSize.set(dep.redundancyGroup, (groupSize.get(dep.redundancyGroup) ?? 0) + 1);
-  }
-  const parents = dependencies
-    .map((dep) => {
-      const p = byId(dep.parentId);
-      const tag = dep.redundancyGroup ? `<span class="tag">stačí 1 z ${groupSize.get(dep.redundancyGroup)}</span>` : "";
-      return `<li><button type="button" class="row" data-pick="${esc(p.id)}">${icon(p.effective)}<span>${esc(p.nickname)}</span>${tag}<code>${esc(p.id)}</code></button></li>`;
-    })
-    .join("");
-  const kids = s.devices.filter((x) => (x.dependencies ?? []).some((dep) => dep.parentId === d.id)).map((x) => x.id);
-  const broken = d.observed != null ? d.observed !== "up" : d.effective === "down";
   panel.innerHTML = `
     <div class="detail-head">
       <div>
@@ -199,25 +179,32 @@ function renderDetail(s) {
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
       </button>
     </div>
-    <div class="detail-state"><span class="pill ${d.effective}">${icon(d.effective)}${STATE_NAMES[d.effective]}</span><span class="muted">${deviceNote(d, s)}</span></div>
+    <div class="detail-state"><span class="pill ${d.effective}">${icon(d.effective)}${STATE_NAMES[d.effective]}</span></div>
     <dl>
-      ${d.observed != null ? `<div><dt>Pozorovaný stav</dt><dd>${STATE_NAMES[d.observed]}</dd></div>` : ""}
-      <div><dt>Efektivní stav</dt><dd>${STATE_NAMES[d.effective]}</dd></div>
       <div><dt>Okrsek</dt><dd>${esc(segmentNames.get(d.segment) ?? d.segment)}</dd></div>
-    </dl>
-    ${parents ? `<section><span class="caption">Závisí na · ${dependencies.length}</span><ul class="rows">${parents}</ul></section>` : ""}
-    ${kids.length ? `<section><span class="caption">Závisí na něm · ${kids.length}</span><ul class="rows">${kids.map(row).join("")}</ul></section>` : ""}
-    <div class="detail-actions">
-      <button type="button" class="btn ${broken ? "primary" : "danger"}" id="action" ${ui.busy ? "disabled" : ""}>${broken ? "Opravit" : "Rozbít"}</button>
-    </div>`;
+    </dl>`;
   $("close-detail").onclick = () => select(null);
-  $("action").onclick = () => act(() => data.report(d.id, broken ? "up" : "down"));
+}
+
+function renderDebug() {
+  const panel = $("debug");
+  const devices = [...ui.debug].sort((a, b) => a.nickname.localeCompare(b.nickname, "cs"));
+  panel.hidden = devices.length === 0;
+  const html = `<span class="caption">Ladění</span><ul class="rows">${devices
+    .map((device) => {
+      const broken = device.observed === "down";
+      return `<li class="debug-row"><span>${esc(device.nickname)}</span><button type="button" class="btn ${broken ? "primary" : "danger"}" data-debug="${esc(device.id)}" data-observed="${broken ? "up" : "down"}" ${ui.busy ? "disabled" : ""}>${broken ? "Opravit" : "Rozbít"}</button></li>`;
+    })
+    .join("")}</ul>`;
+  if (panel.dataset.stamp === html) return;
+  panel.dataset.stamp = html;
+  panel.innerHTML = html;
 }
 
 function renderLegend() {
   $("legend-panel").hidden = !ui.legend;
   $("legend-btn").setAttribute("aria-expanded", String(ui.legend));
-  $("legend-panel").innerHTML = `<span class="caption">Legenda</span><ul>${STATES.map(
+  $("legend-panel").innerHTML = `<span class="caption">Legenda</span><ul>${shownStates().map(
     (st) => `<li><span class="chip ${st}">${icon(st)}</span><strong>${STATE_NAMES[st]}</strong><span class="muted">${LEGEND[st]}</span></li>`,
   ).join("")}</ul>`;
 }
@@ -230,13 +217,19 @@ function render() {
   if (ui.selected && !byId(ui.selected)) ui.selected = null;
   renderHeader(s);
   renderBanner(s);
-  renderDetail(s);
+  renderDetail();
+  renderDebug();
   renderLegend();
   $("hint").hidden = Boolean(ui.selected || (s.incidents ?? []).length);
   city.update(s, ui.selected);
 }
 
 document.addEventListener("click", (event) => {
+  const debug = event.target.closest("[data-debug]");
+  if (debug) {
+    act(() => data.report(debug.dataset.debug, debug.dataset.observed));
+    return;
+  }
   const pick = event.target.closest("[data-pick]");
   if (pick) {
     ui.selected = pick.dataset.pick;

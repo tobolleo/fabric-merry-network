@@ -5,7 +5,7 @@ Zdrojem pravdy jsou `web/tokens.css` (rozhraní) a `web/src/theme.js` (město). 
 
 ## Principy
 
-1. Město je plátno, panely nad ním jsou malé a poloprůhledné. Nové panely nepřidávej.
+1. Město je plátno, panely nad ním jsou malé a poloprůhledné. Nové panely nepřidávej. Výjimka je lišta Ladění vlevo: vyvolává výpadek a opravu, stav budov z ní nejde.
 2. Barva vždy něco znamená. Rozhraní je téměř jednobarevné, teplá jantarová znamená „svítí, tedy funguje“.
 3. Stav se nikdy nepozná jen podle barvy: každý má symbol, tvar štítku a vlastní podobu budovy.
 4. Texty jsou věcné. Hravé jsou jen přezdívky budov a postavy. Vždy „pravděpodobný zdroj“, nikdy „příčina potvrzena“.
@@ -57,7 +57,8 @@ Symboly kresli jako ikony, ne jako emoji.
 - Štítek nad budovou je trvale vidět jen u stavů down, degraded, unknown a u vybraného zařízení. Zasažené štítky se ukazují,
   dokud jich je nejvýše 4. Ostatní po najetí myší (`labelAlwaysVisible` v `theme.js`).
 - Banner incidentu: pravděpodobný zdroj, seznamy Pozorováno a Odvozeno. Při otevřeném detailu se sbalí na jeden řádek.
-- Panel detailu: typ, přezdívka, ID, stav, Závisí na, Závisí na něm, jedna akce (Rozbít nebo Opravit).
+- Panel detailu: typ, přezdívka, ID, stav budovy, okrsek. Bez vazeb, bez zdroje a bez Rozbít.
+- Lišta Ladění: přezdívka a Rozbít nebo Opravit podle vlastního hlášení. Na mapě ten rozdíl není.
 - Legenda je sbalená do tlačítka vlevo dole.
 - Tlačítka: hlavní (amber, tmavý text), nebezpečné (červený obrys, po najetí plné), nenápadné (bez okraje).
 

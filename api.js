@@ -278,6 +278,11 @@ export async function propagateEffective(pool) {
   });
 }
 
+/** Map view. Stored impacted leaves as down, so the page cannot tell a source from a consequence. */
+function visibleEffective(effective) {
+  return effective === "impacted" ? "down" : effective;
+}
+
 function presentDevice(device, admin) {
   const view = {
     id: device.id,
@@ -286,7 +291,7 @@ function presentDevice(device, admin) {
     type: device.type,
     segment: device.segment,
     buildingId: device.buildingId,
-    effective: device.effective,
+    effective: admin ? device.effective : visibleEffective(device.effective),
   };
   if (!admin) return view;
   return {
@@ -512,6 +517,23 @@ export async function handleApi(request, response, pool, url) {
 
   if (request.method === "GET" && url.pathname === "/api/diagnosis") {
     sendJson(response, 200, readDiagnosis());
+    return true;
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/debug/devices") {
+    const devices = await pool.query(
+      `SELECT d.id, d.nickname, o.observed
+       FROM devices AS d
+       JOIN observations AS o ON o.device_id = d.id
+       ORDER BY d.nickname`,
+    );
+    sendJson(response, 200, {
+      devices: devices.rows.map((row) => ({
+        id: row.id,
+        nickname: row.nickname,
+        observed: row.observed,
+      })),
+    });
     return true;
   }
 

@@ -1,5 +1,5 @@
 // Zdroj dat pro město. Výchozí je živé API. ?data=mock čte web/mock/topology.json.
-// GET /api/topology vrací jen stav budov (effective) a summary. Vazby v té odpovědi nejsou.
+// GET /api/topology vrací jen stav budov. down a impacted tam vypadají stejně. Vazby v té odpovědi nejsou.
 
 export const source = new URLSearchParams(location.search).get("data") === "mock" ? "mock" : "api";
 
@@ -34,6 +34,11 @@ export async function report(deviceId, observed) {
   const device = mockTopology.devices.find((d) => d.id === deviceId);
   device.observed = observed;
   device.observedAt = new Date().toISOString();
+}
+
+/** Vlastní hlášení pro lištu ladění. Bez effective a bez vazeb. */
+export function loadDebug() {
+  return getJson("/api/debug/devices");
 }
 
 export function startDiagnosis() {

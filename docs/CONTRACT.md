@@ -1,6 +1,6 @@
-# Kontrakt diagnostiky
+# Kontrakt
 
-Dohodnuto 2026-12-09. Engine tohle ještě nepočítá: `server.js` jen vypisuje zařízení a jejich pozorovaný stav. Tohle je pravidlo, kterého se má držet implementace.
+Dohodnuto 2026-12-09. Engine diagnostiku ještě nepočítá a mapa v repu není: `server.js` jen vypisuje zařízení a jejich pozorovaný stav. Těchto pravidel se má držet implementace.
 
 Kde se to liší od `kickoff.md` sekce 4: kickoff u `observed = down` a požadavku `unknown` pořád nastaví `isRootCause` a štítek „nejisté“. Tady takové zařízení zdroj není.
 
@@ -47,3 +47,17 @@ Text zdroje je „pravděpodobný zdroj“. Věta „příčina potvrzena“ se 
 ## Uložení
 
 Tabulka `incidents` má `root_cause` jako povinné existující zařízení. Verdikt „zdroj mimo dohled“ do ní dnes zapsat nejde. Až se diagnostika bude implementovat, podezřelá skupina nesmí dostat vymyšlené zařízení jako `root_cause`.
+
+## Mapa
+
+Mapa je staticky vygenerovaná. Každá budova v ní má vlastní identifikátor.
+
+Každé zařízení má právě jednu vazbu na id budovy. Jedna budova patří jednomu zařízení. V databázi to bude sloupec `devices.building_id`. V JSON odpovědi pole `buildingId`. Vazba v `devices` dnes není.
+
+Závislosti zůstávají mezi zařízeními. Čára na mapě spojuje budovy těch dvou zařízení.
+
+`GET /api/topology` vrátí jedním requestem zařízení, jejich `buildingId`, stav a závislosti. Frontend podle `buildingId` zařízení posadí na budovu a podle stavu ho vykreslí. Bez stavu město neví, co zhasnout.
+
+Nové zařízení se na mapě objeví jen tehdy, když zbývá volná budova.
+
+Kde se to liší od `kickoff.md`: kickoff rozmísťuje budovy za běhu přes dagre, aby se nové zařízení umístilo samo. Tady jsou pozice dané vygenerovanou mapou a vazbou v databázi.

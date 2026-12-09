@@ -2,7 +2,7 @@
 
 Síť jako vánoční město. Po výpadku se označí pravděpodobný zdroj a vznikne jeden incident. Porota hodnotí spustitelnost, použitelnost a srozumitelnost.
 
-Diagnostiku určuje [docs/CONTRACT.md](docs/CONTRACT.md). Ten soubor má v jednom bodě přednost před sekcí 4 v `kickoff.md`: zařízení, které hlásí `down` a jeho rodič je mimo dohled (`unknown`), není zdroj. Je podezřelé. Před změnou enginu, incidentů nebo vysvětlení si kontrakt přečti a drž se ho.
+Diagnostiku a mapu určuje [docs/CONTRACT.md](docs/CONTRACT.md). Před sekcí 4 a rozmístěním v `kickoff.md` má přednost ve dvou bodech: zařízení, které hlásí `down` a jeho rodič je mimo dohled (`unknown`), není zdroj, ale je podezřelé; budovy jsou statická mapa s id, ne rozmístění přes dagre. Před změnou enginu, incidentů, mapy nebo vysvětlení si kontrakt přečti a drž se ho.
 
 - Jeden průchod shora dolů. Žádný druhý algoritmus od spadlého zařízení.
 - Mimo dosah znamená `observed = unknown`. Samostatný seznam přístupu nepřidávej.
@@ -10,5 +10,7 @@ Diagnostiku určuje [docs/CONTRACT.md](docs/CONTRACT.md). Ten soubor má v jedno
 - Povinná závislost (`redundancy_group` null) musí běžet. Ve skupině stačí jeden rodič.
 - Zdroj je uzel, který hlásí `down` a jeho skupiny drží.
 - Víc `down` dětí za jedním neviditelným rodičem je jedna podezřelá skupina.
+- Každé zařízení má právě jedno `buildingId`. Jedna budova patří jednomu zařízení.
+- `GET /api/topology` vrací zařízení, `buildingId`, stav i závislosti. Frontend je na statickou mapu jen promítne.
 
 Aplikace je `server.js` a Postgres (`db/seed.sql`). Engine diagnostiku zatím nepočítá.

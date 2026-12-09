@@ -3,15 +3,21 @@ Merry hackathon ip fabric project
 
 # Local development
 
-Docker runs only Postgres. Node runs on the host and reloads when `server.js` is saved.
+Docker runs only Postgres. Node runs on the host and reloads when `server.js` is saved. Docker has to be running, and port 5432 has to be free.
 
 ```bash
 npm run dev
 ```
 
-Open http://127.0.0.1:8000/.
+That starts the database with `docker compose up -d --wait db`, then the app. The database is `northpole` on `127.0.0.1:5432`, user `northpole`, password `northpole`. A new volume loads `db/seed.sql` once. Open http://127.0.0.1:8000/.
 
-Production deploy, the server, and reloading the seed are in [DEPLOYMENT.md](DEPLOYMENT.md).
+To load the seed again:
+
+```bash
+docker compose exec -T db psql -U northpole -d northpole -f /docker-entrypoint-initdb.d/01-seed.sql
+```
+
+Production deploy and the server are in [DEPLOYMENT.md](DEPLOYMENT.md).
 
 # Handoff
 

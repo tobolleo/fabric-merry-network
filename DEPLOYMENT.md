@@ -4,13 +4,15 @@ Production runs `docker compose up -d --build`. That starts Postgres and the Nod
 
 ## Local
 
-Docker starts only the database. Node runs on the host, restarts when `server.js` is saved, and the browser reloads.
+Docker starts only the database. Node runs on the host, restarts when `server.js` is saved, and the browser reloads. Docker has to be running, and port 5432 has to be free.
 
 ```bash
 npm run dev
 ```
 
-Open http://127.0.0.1:8000/. This uses port 8000, so it does not need port 80.
+That starts Postgres with `docker compose up -d --wait db`, then Node on port 8000. It does not need port 80. Open http://127.0.0.1:8000/.
+
+The database is `northpole` on `127.0.0.1:5432`, user `northpole`, password `northpole`. A new volume loads `db/seed.sql` once. To start only the database, run `npm run db`. To load the seed again, use the command in [Seed](#seed).
 
 ## URL
 

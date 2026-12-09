@@ -87,7 +87,7 @@ function readBody(request) {
       size += chunk.length;
       if (size > MAX_BODY) {
         failed = true;
-        reject(httpError(413, "Tělo požadavku je příliš velké"));
+        reject(httpError(413, "Request body is too large"));
         request.destroy();
         return;
       }
@@ -98,13 +98,13 @@ function readBody(request) {
       if (failed) return;
       const raw = Buffer.concat(chunks).toString("utf8");
       if (raw.length === 0) {
-        reject(httpError(400, "Chybí JSON tělo"));
+        reject(httpError(400, "Missing JSON body"));
         return;
       }
       try {
         resolve(JSON.parse(raw));
       } catch {
-        reject(httpError(400, "Tělo není platný JSON"));
+        reject(httpError(400, "Body is not valid JSON"));
       }
     });
 
@@ -121,33 +121,33 @@ function isJsonRequest(request) {
 
 function objectBody(body) {
   if (body === null || typeof body !== "object" || Array.isArray(body)) {
-    throw httpError(400, "Tělo musí být JSON objekt");
+    throw httpError(400, "Body must be a JSON object");
   }
 }
 
 function rejectUnknown(body, allowed) {
   for (const key of Object.keys(body)) {
-    if (!allowed.includes(key)) throw httpError(400, `Neznámé pole ${key}`);
+    if (!allowed.includes(key)) throw httpError(400, `Unknown field ${key}`);
   }
 }
 
 function requireId(value, label) {
   if (typeof value !== "string" || !ID_RE.test(value)) {
-    throw httpError(400, `${label} smí obsahovat jen malá písmena, číslice a pomlčky, nejvýše 64 znaků`);
+    throw httpError(400, `${label} may contain only lowercase letters, digits and hyphens, at most 64 characters`);
   }
   return value;
 }
 
 function requireText(value, label) {
   if (typeof value !== "string" || value.trim().length === 0 || value.trim().length > 64) {
-    throw httpError(400, `${label} musí mít 1 až 64 znaků`);
+    throw httpError(400, `${label} must be 1 to 64 characters`);
   }
   return value.trim();
 }
 
 function requireType(value) {
   if (typeof value !== "string" || !DEVICE_TYPES.has(value)) {
-    throw httpError(400, "Neznámý typ zařízení");
+    throw httpError(400, "Unknown device type");
   }
   return value;
 }
@@ -156,25 +156,25 @@ function parseCreate(body) {
   objectBody(body);
   rejectUnknown(body, CREATE_FIELDS);
   for (const field of CREATE_FIELDS) {
-    if (body[field] === undefined) throw httpError(400, `Chybí pole ${field}`);
+    if (body[field] === undefined) throw httpError(400, `Missing field ${field}`);
   }
   return {
     id: requireId(body.id, "Id"),
-    name: requireText(body.name, "Název"),
-    nickname: requireText(body.nickname, "Přezdívka"),
+    name: requireText(body.name, "Name"),
+    nickname: requireText(body.nickname, "Nickname"),
     type: requireType(body.type),
     segment: requireText(body.segment, "Segment"),
-    buildingId: requireId(body.buildingId, "Id budovy"),
+    buildingId: requireId(body.buildingId, "Building id"),
   };
 }
 
 function parseEvent(body) {
   objectBody(body);
   rejectUnknown(body, EVENT_FIELDS);
-  if (body.deviceId === undefined) throw httpError(400, "Chybí pole deviceId");
-  if (body.observed === undefined) throw httpError(400, "Chybí pole observed");
+  if (body.deviceId === undefined) throw httpError(400, "Missing field deviceId");
+  if (body.observed === undefined) throw httpError(400, "Missing field observed");
   if (typeof body.observed !== "string" || !OBSERVED.has(body.observed)) {
-    throw httpError(400, "Neznámý pozorovaný stav");
+    throw httpError(400, "Unknown observed state");
   }
   const event = {
     deviceId: requireId(body.deviceId, "Id"),
@@ -183,10 +183,10 @@ function parseEvent(body) {
     message: null,
   };
   if (body.source !== undefined && body.source !== null) {
-    event.source = requireText(body.source, "Zdroj");
+    event.source = requireText(body.source, "Source");
   }
   if (body.message !== undefined && body.message !== null) {
-    event.message = requireText(body.message, "Zpráva");
+    event.message = requireText(body.message, "Message");
   }
   return event;
 }
@@ -195,12 +195,12 @@ function parsePatch(body) {
   objectBody(body);
   rejectUnknown(body, PATCH_FIELDS);
   const patch = {};
-  if (body.name !== undefined) patch.name = requireText(body.name, "Název");
-  if (body.nickname !== undefined) patch.nickname = requireText(body.nickname, "Přezdívka");
+  if (body.name !== undefined) patch.name = requireText(body.name, "Name");
+  if (body.nickname !== undefined) patch.nickname = requireText(body.nickname, "Nickname");
   if (body.type !== undefined) patch.type = requireType(body.type);
   if (body.segment !== undefined) patch.segment = requireText(body.segment, "Segment");
-  if (body.buildingId !== undefined) patch.buildingId = requireId(body.buildingId, "Id budovy");
-  if (Object.keys(patch).length === 0) throw httpError(400, "Chybí pole k úpravě");
+  if (body.buildingId !== undefined) patch.buildingId = requireId(body.buildingId, "Building id");
+  if (Object.keys(patch).length === 0) throw httpError(400, "Missing a field to update");
   return patch;
 }
 
@@ -351,10 +351,10 @@ async function loadTopology(db) {
 function conflictMessage(error) {
   if (error.code !== "23505") return null;
   if (error.constraint === "device_buildings_building_unique") {
-    return "Tahle budova už patří jinému zařízení";
+    return "This building already belongs to another device";
   }
-  if (error.constraint === "devices_pkey") return "Zařízení s tímto id už existuje";
-  return "Záznam už existuje";
+  if (error.constraint === "devices_pkey") return "A device with this id already exists";
+  return "Record already exists";
 }
 
 async function withTransaction(pool, run) {
@@ -376,7 +376,7 @@ async function createDevice(pool, input) {
   return withTransaction(pool, async (client) => {
     const count = await client.query("SELECT count(*)::int AS count FROM devices");
     if (count.rows[0].count >= MAX_DEVICES) {
-      throw httpError(409, "Nejvýše 200 zařízení");
+      throw httpError(409, "At most 200 devices");
     }
     await client.query(
       `INSERT INTO devices (id, name, nickname, type, segment)
@@ -418,17 +418,17 @@ async function updateDevice(pool, id, patch) {
         `UPDATE devices SET ${sets.join(", ")} WHERE id = $${values.length}`,
         values,
       );
-      if (updated.rowCount === 0) throw httpError(404, "Zařízení neexistuje");
+      if (updated.rowCount === 0) throw httpError(404, "Device does not exist");
     } else {
       const existing = await client.query("SELECT id FROM devices WHERE id = $1", [id]);
-      if (existing.rowCount === 0) throw httpError(404, "Zařízení neexistuje");
+      if (existing.rowCount === 0) throw httpError(404, "Device does not exist");
     }
     if (patch.buildingId !== undefined) {
       const binding = await client.query(
         `UPDATE device_buildings SET building_id = $1 WHERE device_id = $2`,
         [patch.buildingId, id],
       );
-      if (binding.rowCount === 0) throw httpError(404, "Zařízení neexistuje");
+      if (binding.rowCount === 0) throw httpError(404, "Device does not exist");
     }
     const topology = await loadTopology(client);
     return topology.devices.find((device) => device.id === id);
@@ -447,7 +447,7 @@ async function recordEvent(pool, event) {
        WHERE device_id = $4`,
       [event.observed, event.source, event.message, event.deviceId],
     );
-    if (updated.rowCount === 0) throw httpError(404, "Zařízení neexistuje");
+    if (updated.rowCount === 0) throw httpError(404, "Device does not exist");
     await writeOwnEffective(client, event.deviceId);
     return loadTopology(client);
   });
@@ -457,7 +457,7 @@ function deviceIdFromPath(value) {
   try {
     return requireId(decodeURIComponent(value), "Id");
   } catch (error) {
-    if (error instanceof URIError) throw httpError(400, "Id obsahuje neplatné kódování");
+    if (error instanceof URIError) throw httpError(400, "Id contains invalid encoding");
     throw error;
   }
 }
@@ -505,7 +505,7 @@ export async function handleApi(request, response, pool, url) {
   if (adminMatch && request.method === "GET") {
     const id = deviceIdFromPath(adminMatch[1]);
     const device = (await loadTopology(pool)).devices.find((item) => item.id === id);
-    if (!device) throw httpError(404, "Zařízení neexistuje");
+    if (!device) throw httpError(404, "Device does not exist");
     sendJson(response, 200, presentDevice(device, true));
     return true;
   }
@@ -553,19 +553,19 @@ export async function handleApi(request, response, pool, url) {
     const id = deviceIdFromPath(match[1]);
     if (request.method === "GET") {
       const device = (await loadTopology(pool)).devices.find((item) => item.id === id);
-      if (!device) throw httpError(404, "Zařízení neexistuje");
+      if (!device) throw httpError(404, "Device does not exist");
       sendJson(response, 200, presentDevice(device, false));
       return true;
     }
     if (request.method === "PATCH") {
-      if (!isJsonRequest(request)) throw httpError(415, "Content-Type musí být application/json");
+      if (!isJsonRequest(request)) throw httpError(415, "Content-Type must be application/json");
       const device = await updateDevice(pool, id, parsePatch(await readBody(request)));
       sendJson(response, 200, presentDevice(device, false));
       return true;
     }
     if (request.method === "DELETE") {
       const deleted = await pool.query("DELETE FROM devices WHERE id = $1", [id]);
-      if (deleted.rowCount === 0) throw httpError(404, "Zařízení neexistuje");
+      if (deleted.rowCount === 0) throw httpError(404, "Device does not exist");
       response.writeHead(204);
       response.end();
       return true;
@@ -586,14 +586,14 @@ export async function handleApi(request, response, pool, url) {
   }
 
   if (request.method === "POST" && url.pathname === "/api/events") {
-    if (!isJsonRequest(request)) throw httpError(415, "Content-Type musí být application/json");
+    if (!isJsonRequest(request)) throw httpError(415, "Content-Type must be application/json");
     const topology = await recordEvent(pool, parseEvent(await readBody(request)));
     sendJson(response, 200, presentTopology(topology, false));
     return true;
   }
 
   if (request.method === "POST" && url.pathname === "/api/devices") {
-    if (!isJsonRequest(request)) throw httpError(415, "Content-Type musí být application/json");
+    if (!isJsonRequest(request)) throw httpError(415, "Content-Type must be application/json");
     const device = await createDevice(pool, parseCreate(await readBody(request)));
     sendJson(response, 201, presentDevice(device, false));
     return true;
@@ -614,9 +614,9 @@ export function apiError(response, error) {
     return;
   }
   if (error.code === "23514") {
-    sendError(response, 400, "Neplatná hodnota");
+    sendError(response, 400, "Invalid value");
     return;
   }
   console.error(error);
-  sendError(response, 500, "Databáze není dostupná.");
+  sendError(response, 500, "Database is unavailable.");
 }

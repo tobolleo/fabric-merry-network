@@ -202,8 +202,8 @@ export function createActors(layer, { getView, home, cablePath, scale, onExpel }
     const button = document.createElement("button");
     button.type = "button";
     button.className = "expel";
-    button.setAttribute("aria-label", "Vyhnat Krampuse a opravit zařízení");
-    button.innerHTML = `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5l1.6 3.4 3.7.4-2.8 2.5.8 3.7L7 9.6l-3.3 1.9.8-3.7L1.7 5.3l3.7-.4z" fill="currentColor"/></svg><span>Vyhnat</span>`;
+    button.setAttribute("aria-label", "Expel Krampus and repair the device");
+    button.innerHTML = `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5l1.6 3.4 3.7.4-2.8 2.5.8 3.7L7 9.6l-3.3 1.9.8-3.7L1.7 5.3l3.7-.4z" fill="currentColor"/></svg><span>Expel</span>`;
     button.addEventListener("click", (event) => {
       event.stopPropagation();
       onExpel?.(id);

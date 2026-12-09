@@ -8,7 +8,7 @@ Zdrojem pravdy jsou `web/tokens.css` (rozhraní) a `web/src/theme.js` (město). 
 1. Město je plátno, panely nad ním jsou malé a poloprůhledné. Nové panely nepřidávej. Výjimka je lišta Ladění vlevo: vyvolává výpadek a opravu, stav budov z ní nejde.
 2. Barva vždy něco znamená. Rozhraní je téměř jednobarevné, teplá jantarová znamená „svítí, tedy funguje“.
 3. Stav se nikdy nepozná jen podle barvy: každý má symbol, tvar štítku a vlastní podobu budovy.
-4. Texty jsou věcné. Hravé jsou jen přezdívky budov a postavy. Vždy „pravděpodobný zdroj“, nikdy „příčina potvrzena“.
+4. Texty jsou věcné a anglicky. Hravé jsou jen přezdívky budov a postavy. Vždy „probable source“, nikdy „cause confirmed“.
 
 ## Barvy
 
@@ -43,25 +43,25 @@ Jiné barvy nepřidávej. Zelená se nepoužívá. Text má kontrast nejméně 4
 
 | effective | Název | Symbol | Štítek | Budova | Světla a kabel |
 |---|---|---|---|---|---|
-| up | V provozu | ✓ | jantarový tónovaný, plný okraj | běžné barvy | okna a světýlka svítí teple, jemně pulzují; kabel svítí |
-| degraded | Zhoršený | ! | oranžový tónovaný, plný okraj | běžné barvy | oranžová, každé druhé okno ztlumené, pomalé pohasínání |
-| down | Výpadek | ✖ | plná červená, tmavý text | tmavá, červený maják | zhasnuto, kabely k dětem tmavé |
-| impacted | Zasaženo | ⚡ | čárkovaný okraj | ztlumená, chladnější | zhasnuto |
-| unknown | Neznámý | ? | tečkovaný okraj, bez výplně | jen čárkovaný obrys | bez světel |
+| up | Up | ✓ | jantarový tónovaný, plný okraj | běžné barvy | okna a světýlka svítí teple, jemně pulzují; kabel svítí |
+| degraded | Degraded | ! | oranžový tónovaný, plný okraj | běžné barvy | oranžová, každé druhé okno ztlumené, pomalé pohasínání |
+| down | Down | ✖ | plná červená, tmavý text | tmavá, červený maják | zhasnuto, kabely k dětem tmavé |
+| impacted | Affected | ⚡ | čárkovaný okraj | ztlumená, chladnější | zhasnuto |
+| unknown | Unknown | ? | tečkovaný okraj, bez výplně | jen čárkovaný obrys | bez světel |
 
 Symboly kresli jako ikony, ne jako emoji.
 
 ## Rozhraní nad scénou
 
-- Hlavička: logo, počty podle stavů, počet incidentů, Živě, Reset, Nastavení.
+- Hlavička: logo, počty podle stavů, počet incidentů, Live, Diagnose, Reset.
 - Štítek nad budovou je trvale vidět jen u stavů down, degraded, unknown a u vybraného zařízení. Zasažené štítky se ukazují,
   dokud jich je nejvýše 4. Ostatní po najetí myší (`labelAlwaysVisible` v `theme.js`).
 - Štítky budov jsou HTML nad postavami v pixelech obrazovky, s nožičkou k budově.
 - Okrsek má 3D ceduli na sloupcích se sněhovou čepicí. Místo a osu určuje `sign` v `web/map.json`, nápis leží v rovině
   desky a čte se zleva doprava, lampička na sloupku svítí barvou nejhoršího stavu v okrsku.
-- Banner incidentu: pravděpodobný zdroj, seznamy Pozorováno a Odvozeno. Při otevřeném detailu se sbalí na jeden řádek.
-- Panel detailu: typ, přezdívka, ID, stav budovy, okrsek. Bez vazeb, bez zdroje a bez Rozbít.
-- Lišta Ladění: jde schovat. Hledání filtruje přezdívku. Řádek má Rozbít nebo Opravit podle vlastního hlášení. Na mapě ten rozdíl není.
+- Banner incidentu: probable source, seznamy Observed a Inferred. Při otevřeném detailu se sbalí na jeden řádek.
+- Panel detailu: typ, přezdívka, ID, stav budovy, district. Bez vazeb, bez zdroje a bez Break.
+- Lišta Debug: jde schovat. Search filtruje přezdívku. Řádek má Break nebo Repair podle vlastního hlášení. Na mapě ten rozdíl není. Tlačítko nad Krampusem je Expel.
 - Legenda je sbalená do tlačítka vlevo dole.
 - Tlačítka: hlavní (amber, tmavý text), nebezpečné (červený obrys, po najetí plné), nenápadné (bez okraje).
 
@@ -106,13 +106,13 @@ Kresby a role jsou z exportu postav z Claude Design: animované SVG ve `web/char
 - Diagnostika: skřítek s lucernou dojde k zařízení, které agent právě prověřil, a nově zjištěná vazba se od něj natáhne jako kabel.
 - Krampus dopadne k podezřelému zdroji, až ho diagnostika najde (a jen dokud je dole). Velikost S, M, L podle počtu budov,
   které za ním po zjištěných vazbách zhasly. Řetěz vede po těchto vazbách, kolem zhasnuté budovy je okov.
-  Štítek podezřelého zdroje má jantarový vykřičník. Vedle hlavy Krampuse pulzuje tlačítko Vyhnat: opraví zdroj stejně jako
-  Opravit v Ladění (přiběhne parta, `POST /api/events` s `up`).
+  Štítek podezřelého zdroje má jantarový vykřičník. Vedle hlavy Krampuse pulzuje tlačítko Expel: opraví zdroj stejně jako
+  Repair v Debug (přiběhne parta, `POST /api/events` s `up`).
 - Hlídka: po diagnostice chodí skřítek od brány po zjištěných svítících kabelech a zastaví se před prvním zhasnutým zařízením.
-- Parta: Opravit v Ladění přivolá tři skřítky, buší kladivem, po rozsvícení jednou vyskočí a odejdou. Pak dopadne dárek.
-- Průvodce: při prvním spuštění skřítek u budovy ukáže, že výpadek se vyvolává v Ladění.
+- Parta: Repair v Debug přivolá tři skřítky, buší kladivem, po rozsvícení jednou vyskočí a odejdou. Pak dopadne dárek.
+- Průvodce: při prvním spuštění skřítek u budovy ukáže, že výpadek se vyvolává v Debug.
 
-Lišta Ladění je vlevo a město se kreslí až vedle ní, aby ji nepřekrývala.
+Lišta Ladění leží vlevo přes město. Otevření ji neodsouvá.
 
 ## Kulisa a parcely
 

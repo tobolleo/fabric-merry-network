@@ -12,7 +12,7 @@
  "note": "U stavu down přidej červený maják do labelAnchor. Hvězda věže je plochý čtyřcípý tvar 0,22 nad vrcholem střechy.",
  "buildings": {
   "gateway": {
-   "name": "Věž s hvězdou",
+   "name": "Star Tower",
    "sign": "nejvyšší stavba města",
    "labelAnchor": [
     0,
@@ -344,7 +344,7 @@
    ]
   },
   "firewall": {
-   "name": "Městská brána",
+   "name": "Town Gate",
    "sign": "oblouk s průchodem",
    "labelAnchor": [
     0,
@@ -672,7 +672,7 @@
    ]
   },
   "router": {
-   "name": "Radnice",
+   "name": "Town Hall",
    "sign": "věžička uprostřed střechy",
    "labelAnchor": [
     0,
@@ -1057,7 +1057,7 @@
    ]
   },
   "switch": {
-   "name": "Rozvodna",
+   "name": "Substation",
    "sign": "nízká, široká, se stožáry",
    "labelAnchor": [
     0.08,
@@ -1521,7 +1521,7 @@
    ]
   },
   "ap": {
-   "name": "Pouliční lampa",
+   "name": "Street Lamp",
    "sign": "sloup se svítilnou",
    "labelAnchor": [
     0,
@@ -1692,7 +1692,7 @@
    ]
   },
   "server": {
-   "name": "Dílna",
+   "name": "Workshop",
    "sign": "sedlová střecha, řada oken",
    "labelAnchor": [
     0,
@@ -2006,7 +2006,7 @@
    ]
   },
   "database": {
-   "name": "Sklad",
+   "name": "Storehouse",
    "sign": "válcová sila",
    "labelAnchor": [
     -0.38,
@@ -2291,7 +2291,7 @@
    ]
   },
   "service": {
-   "name": "Velká dílna",
+   "name": "Big Workshop",
    "sign": "komín a výrazná vrata",
    "labelAnchor": [
     0.4,
@@ -2678,7 +2678,7 @@
    ]
   },
   "endpoint": {
-   "name": "Domek",
+   "name": "Cottage",
    "sign": "nejmenší stavba",
    "labelAnchor": [
     0,

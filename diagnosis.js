@@ -10,11 +10,11 @@ const TOOLS = [
   {
     type: "function",
     name: "inspect_device",
-    description: "Vazby jednoho zařízení na jeho rodiče. Nic dalšího nevrací.",
+    description: "Parent links of one device. Returns nothing else.",
     parameters: {
       type: "object",
       properties: {
-        deviceId: { type: "string", description: "Id zařízení z předaného seznamu." },
+        deviceId: { type: "string", description: "Device id from the given list." },
       },
       required: ["deviceId"],
       additionalProperties: false,
@@ -23,14 +23,14 @@ const TOOLS = [
   {
     type: "function",
     name: "conclude",
-    description: "Zapiš suspecty zdroje, až je prohlédnuté každé zařízení.",
+    description: "Record the source suspects after every device has been inspected.",
     parameters: {
       type: "object",
       properties: {
         suspects: {
           type: "array",
           items: { type: "string" },
-          description: "Id zařízení, která jsou zdroj. Prázdné pole, když zdroj není.",
+          description: "Ids of devices that are the source. Empty when there is no source.",
         },
       },
       required: ["suspects"],
@@ -83,13 +83,13 @@ export function startDiagnosis(pool) {
   };
   if (!key) {
     run.status = "error";
-    run.error = "Chybí GROK_KEY";
+    run.error = "Missing GROK_KEY";
     return readDiagnosis();
   }
   diagnose(pool, key, current).catch((error) => {
     if (current !== generation) return;
     run.status = "error";
-    run.error = error instanceof Error ? error.message : "Diagnostika selhala";
+    run.error = error instanceof Error ? error.message : "Diagnosis failed";
   });
   return readDiagnosis();
 }
@@ -132,12 +132,12 @@ async function diagnose(pool, key, current) {
     for (const [index, call] of calls.entries()) {
       const args = parseArgs(call.arguments);
       const result = index > 0
-        ? { ok: false, error: "Jen jeden nástroj najednou." }
+        ? { ok: false, error: "One tool at a time." }
         : call.name === "inspect_device"
           ? await inspectDevice(pool, args.deviceId, current)
           : call.name === "conclude"
             ? await conclude(pool, args.suspects, current)
-            : { ok: false, error: "Neznámý nástroj" };
+            : { ok: false, error: "Unknown tool" };
       if (current !== generation) return;
       if (result.ok && call.name === "conclude") finished = true;
       outputs.push({
@@ -151,7 +151,7 @@ async function diagnose(pool, key, current) {
     await pause(PAUSE_MS);
   }
   if (current !== generation) return;
-  throw new Error("Diagnostika nedoběhla");
+  throw new Error("Diagnosis did not finish");
 }
 
 async function grok(key, input, previous) {
@@ -173,7 +173,7 @@ async function grok(key, input, previous) {
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const message = payload.error?.message || `Grok vrátil ${response.status}`;
+    const message = payload.error?.message || `Grok returned ${response.status}`;
     throw new Error(message);
   }
   return payload;
@@ -190,9 +190,9 @@ async function loadDevices(pool) {
 }
 
 async function inspectDevice(pool, deviceId, current) {
-  if (current !== generation) return { ok: false, error: "Běh byl přerušen" };
+  if (current !== generation) return { ok: false, error: "Run was interrupted" };
   if (typeof deviceId !== "string" || deviceId.length === 0) {
-    return { ok: false, error: "Chybí deviceId" };
+    return { ok: false, error: "Missing deviceId" };
   }
   const device = await pool.query(
     `SELECT d.id, d.nickname, o.effective
@@ -201,7 +201,7 @@ async function inspectDevice(pool, deviceId, current) {
      WHERE d.id = $1`,
     [deviceId],
   );
-  if (device.rowCount === 0) return { ok: false, error: "Zařízení neexistuje" };
+  if (device.rowCount === 0) return { ok: false, error: "Device does not exist" };
   const parents = await pool.query(
     `SELECT dep.id, dep.parent_id, dep.redundancy_group,
             parent.nickname AS parent_nickname, observation.effective AS parent_effective
@@ -212,7 +212,7 @@ async function inspectDevice(pool, deviceId, current) {
      ORDER BY dep.id`,
     [deviceId],
   );
-  if (current !== generation) return { ok: false, error: "Běh byl přerušen" };
+  if (current !== generation) return { ok: false, error: "Run was interrupted" };
   for (const row of parents.rows) {
     if (run.links.some((link) => link.id === row.id)) continue;
     run.links.push({
@@ -239,18 +239,18 @@ async function inspectDevice(pool, deviceId, current) {
 }
 
 async function conclude(pool, suspects, current) {
-  if (current !== generation) return { ok: false, error: "Běh byl přerušen" };
+  if (current !== generation) return { ok: false, error: "Run was interrupted" };
   const devices = await loadDevices(pool);
   const missingDevices = devices.filter((device) => !run.inspected.has(device.id)).map((device) => device.id);
   if (missingDevices.length > 0) {
-    return { ok: false, error: "Nejdřív projdi všechna zařízení.", missing: missingDevices };
+    return { ok: false, error: "Inspect every device first.", missing: missingDevices };
   }
   const submitted = [...new Set(Array.isArray(suspects) ? suspects.filter((id) => typeof id === "string") : [])].sort();
   const expected = expectedSuspects(devices, run.links);
   if (submitted.join() !== expected.join()) {
     return {
       ok: false,
-      error: "Suspect je jen zařízení se stavem down, jehož zjištěné skupiny rodičů pořád drží. Zasažené zařízení tam nepatří.",
+      error: "A suspect is only a device whose state is down and whose discovered parent groups still hold. An affected device does not belong there.",
       rejected: submitted.filter((id) => !expected.includes(id)),
       missing: expected.filter((id) => !submitted.includes(id)),
     };

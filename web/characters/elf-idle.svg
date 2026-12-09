@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 160" width="132" height="160" role="img" aria-label="Skřítek s lucernou">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 160" width="132" height="160" role="img" aria-label="Elf with a lantern">
 <style>
 @keyframes ch-wave { 0%, 100% { transform: rotate(4deg) } 50% { transform: rotate(-16deg) } }
 @keyframes ch-breathe { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-2px) } }

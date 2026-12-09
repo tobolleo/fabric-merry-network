@@ -10,7 +10,7 @@ async function getJson(url, init) {
   const response = await fetch(url, { cache: "no-store", ...init });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.error ?? `${url} vrátil ${response.status}`);
+    throw new Error(body.error ?? `${url} returned ${response.status}`);
   }
   return response.json();
 }

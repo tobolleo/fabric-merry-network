@@ -52,9 +52,9 @@ Zařízení nese `id`, `name`, `nickname`, `type`, `segment`, `buildingId` a `ef
 
 Budovu posaď podle `buildingId`. `up` svítí. `down` je výpadek. Všechny `down` kresli stejně. Z vzhledu nepoznáš zdroj.
 
-Hlavička počítá jen „v provozu“ a „výpadek“.
+Hlavička počítá jen „up“ a „down“.
 
-Kliknutí otevře okno: typ, přezdívka, id, jeden stav, okrsek. Nic dalšího. Ani po diagnostice tam není „podezřelý zdroj“, seznam vazeb ani Rozbít.
+Kliknutí otevře okno: typ, přezdívka, id, jeden stav, okrsek. Nic dalšího. Ani po diagnostice tam není „probable source“, seznam vazeb ani Break.
 
 `/api/admin/` nevolej. Je tam skutečné `effective` včetně `impacted` a jsou tam vazby. Mapa by z toho poznala zdroj.
 
@@ -62,9 +62,9 @@ Kliknutí otevře okno: typ, přezdívka, id, jeden stav, okrsek. Nic dalšího.
 
 ### Ladění
 
-Lišta vlevo, jde schovat. Hledání filtruje přezdívku. Spolu s mapou, každých 500 ms, `GET /api/debug/devices`. Vrátí jen `id`, `nickname` a `observed`.
+Lišta vlevo leží přes město. Otevření ho neposouvá. Jde schovat. Hledání filtruje přezdívku. Spolu s mapou, každých 500 ms, `GET /api/debug/devices`. Vrátí jen `id`, `nickname` a `observed`.
 
-Rozbít je `POST /api/events` s `{ deviceId, observed: "down" }`. Opravit je `"up"`. Tlačítko se řídí `observed`, ne tím, jestli budova na mapě zhasla. Zhaslá budova, která pořád hlásí `up`, má Rozbít.
+Break je `POST /api/events` s `{ deviceId, observed: "down" }`. Repair je `"up"`. Tlačítko se řídí `observed`, ne tím, jestli budova na mapě zhasla. Zhaslá budova, která pořád hlásí `up`, má Break.
 
 Tahle lišta není stav mapy. Do kresby budov ji nemíchej.
 
@@ -74,7 +74,7 @@ Reset v hlavičce je `POST /api/simulator/reset`. Všem nastaví `up` a smaže d
 
 Worker zná vazby. Stránka ne. Po Rozbít zapíše hned jen to jedno zařízení. Pak každou sekundu posune `effective` sousedů o jeden skok a dětem `observed` nepřepíše. Skupina drží, když je aspoň jeden rodič `effective = up`.
 
-Nová radnice (`core-r1`) zhasne hned. Za sekundu stejně zhasne Rozvodna Kancelář. Za další sekundu Lampa na náměstí, Domek podpory a Archiv přání. Pošta drží dílnu, ta zůstane svítit. Na mapě je to pořád jen výpadek.
+New Town Hall (`core-r1`) zhasne hned. Za sekundu stejně zhasne Office Substation. Za další sekundu Square Lamp, Support Cottage a Wish Archive. Post Office drží dílnu, ta zůstane svítit. Na mapě je to pořád jen výpadek.
 
 ### Diagnostika
 

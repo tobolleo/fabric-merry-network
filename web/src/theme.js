@@ -26,11 +26,11 @@ export const GRID = { slabHeight: 0.12, selectionRingRadius: 1.08 };
 export const TIMING = { cascadeStepMs: 150, maxCascadeSteps: 5 };
 
 export const STATE_NAMES = {
-  up: "V provozu",
-  degraded: "Zhoršený",
-  down: "Výpadek",
-  impacted: "Zasaženo",
-  unknown: "Neznámý",
+  up: "Up",
+  degraded: "Degraded",
+  down: "Down",
+  impacted: "Affected",
+  unknown: "Unknown",
 };
 
 /** Ikony stavů 12×12 z prototypu. Barvu bere `currentColor`. */

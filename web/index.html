@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,7 +26,7 @@
     <button type="button" class="incident-btn" id="incident-btn" hidden></button>
     <div class="spacer"></div>
     <span class="source" id="source"></span>
-    <button type="button" class="btn" id="diagnose">Diagnostika</button>
+    <button type="button" class="btn" id="diagnose">Diagnose</button>
     <button type="button" class="btn quiet" id="reset">
       <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7a4.5 4.5 0 1 0 1.4-3.3M2.5 2v2.5H5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       Reset
@@ -35,7 +35,7 @@
 
   <main class="stage">
     <div class="snow s1" aria-hidden="true"></div>
-    <svg id="city" role="img" aria-label="Síť jako město" preserveAspectRatio="xMidYMid meet">
+    <svg id="city" role="img" aria-label="The network as a town" preserveAspectRatio="xMidYMid meet">
       <defs>
         <radialGradient id="np-glow"><stop offset="0" stop-color="#FFB648" stop-opacity="0.5"/><stop offset="1" stop-color="#FFB648" stop-opacity="0"/></radialGradient>
         <radialGradient id="np-glow-orange"><stop offset="0" stop-color="#F47B2A" stop-opacity="0.45"/><stop offset="1" stop-color="#F47B2A" stop-opacity="0"/></radialGradient>
@@ -48,42 +48,42 @@
     <div class="snow s3" aria-hidden="true"></div>
     <div class="debug-dock" id="debug-dock" hidden>
       <button type="button" class="btn panel-btn" id="debug-toggle" aria-expanded="false" aria-controls="debug">
-        Ladění
+        Debug
         <svg class="debug-chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <aside class="panel debug" id="debug" hidden>
-        <input class="debug-query" id="debug-query" type="search" placeholder="Hledat" autocomplete="off" aria-label="Hledat budovu">
+        <input class="debug-query" id="debug-query" type="search" placeholder="Search" autocomplete="off" aria-label="Search buildings">
         <ul class="rows" id="debug-list"></ul>
       </aside>
     </div>
     <section class="banner" id="banner" aria-live="polite" hidden></section>
     <aside class="panel detail" id="detail" hidden></aside>
     <div class="legend">
-      <section class="panel legend-panel" id="legend-panel" aria-label="Legenda" hidden></section>
+      <section class="panel legend-panel" id="legend-panel" aria-label="Legend" hidden></section>
       <button type="button" class="btn panel-btn" id="legend-btn" aria-expanded="false">
-        Legenda
+        Legend
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
     </div>
-    <div class="view-controls panel" role="toolbar" aria-label="Pohled na město">
-      <button type="button" class="btn icon-btn" id="rotate-left" aria-label="Otočit doleva (Q)" title="Otočit doleva (Q)">
+    <div class="view-controls panel" role="toolbar" aria-label="Town view">
+      <button type="button" class="btn icon-btn" id="rotate-left" aria-label="Rotate left (Q)" title="Rotate left (Q)">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v3h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <button type="button" class="btn icon-btn" id="rotate-right" aria-label="Otočit doprava (E)" title="Otočit doprava (E)">
+      <button type="button" class="btn icon-btn" id="rotate-right" aria-label="Rotate right (E)" title="Rotate right (E)">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <span class="divider"></span>
-      <button type="button" class="btn icon-btn" id="zoom-in" aria-label="Přiblížit (+)" title="Přiblížit (+)">
+      <button type="button" class="btn icon-btn" id="zoom-in" aria-label="Zoom in (+)" title="Zoom in (+)">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
       </button>
-      <button type="button" class="btn icon-btn" id="zoom-out" aria-label="Oddálit (−)" title="Oddálit (−)">
+      <button type="button" class="btn icon-btn" id="zoom-out" aria-label="Zoom out (−)" title="Zoom out (−)">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
       </button>
-      <button type="button" class="btn icon-btn" id="fit" aria-label="Celé město (0)" title="Celé město (0)">
+      <button type="button" class="btn icon-btn" id="fit" aria-label="Whole town (0)" title="Whole town (0)">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
     </div>
-    <p class="hint" id="hint" hidden>Klikni na budovu. Výpadek a opravu vyvoláš v ladění. Kolečkem přiblížíš, se Shiftem otočíš.</p>
+    <p class="hint" id="hint" hidden>Click a building. Break and repair it from Debug. Scroll to zoom, hold Shift to rotate.</p>
     <p class="error" id="error" role="alert" hidden></p>
   </main>
 

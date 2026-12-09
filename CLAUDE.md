@@ -25,5 +25,5 @@ Pravidla jsou v [docs/DESIGN.md](docs/DESIGN.md). Nejdůležitější:
 1. Barvy, písmo a rozměry ber jen z `web/tokens.css` a `web/src/theme.js`. Zelenou nepoužívej.
 2. Stav nikdy neukazuj jen barvou: vždy symbol a tvar štítku.
 3. Teplo ve scéně vychází jen z oken a světýlek. Budovy mají chladné barvy.
-4. Piš „pravděpodobný zdroj“, nikdy „příčina potvrzena“.
+4. Rozhraní je anglicky. Piš „probable source“, nikdy „cause confirmed“.
 5. Nepřidávej panely. Výjimka je lišta Ladění: ta jen vyvolává výpadek a opravu a mapa z ní stav budov nečte. Štítky nad budovami trvale jen u problémů a výběru.

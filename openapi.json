@@ -359,8 +359,8 @@
         "required": ["id", "name", "nickname", "type", "segment", "buildingId", "effective"],
         "properties": {
           "id": { "$ref": "#/components/schemas/Id" },
-          "name": { "type": "string", "example": "Nová radnice" },
-          "nickname": { "type": "string", "example": "Nová radnice" },
+          "name": { "type": "string", "example": "New Town Hall" },
+          "nickname": { "type": "string", "example": "New Town Hall" },
           "type": { "$ref": "#/components/schemas/DeviceType" },
           "segment": { "type": "string", "example": "core" },
           "buildingId": { "$ref": "#/components/schemas/Id", "example": "bld-core-r1" },
@@ -372,7 +372,7 @@
         "required": ["id", "nickname", "observed"],
         "properties": {
           "id": { "$ref": "#/components/schemas/Id" },
-          "nickname": { "type": "string", "example": "Nová radnice" },
+          "nickname": { "type": "string", "example": "New Town Hall" },
           "observed": { "$ref": "#/components/schemas/Observed" }
         }
       },

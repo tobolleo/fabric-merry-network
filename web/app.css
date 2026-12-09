@@ -120,7 +120,7 @@ code { font-family: var(--np-font-mono); font-size: var(--np-text-12); line-heig
 
 /* ladění: vlastní hlášení, ne stav na mapě */
 .debug-dock {
-  position: absolute; top: 16px; left: 16px; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  position: absolute; top: 16px; left: 16px; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
   width: min(280px, calc(100% - 32px)); max-height: calc(100% - 88px);
 }
 .debug-dock[data-open="true"] .debug-chev { transform: rotate(180deg); }
@@ -137,9 +137,6 @@ code { font-family: var(--np-font-mono); font-size: var(--np-text-12); line-heig
 .debug-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--np-text-13); line-height: var(--np-leading-13); }
 .debug-empty { padding: 4px 6px; font-size: var(--np-text-13); }
 .debug .btn { height: 28px; padding: 0 8px; flex: none; }
-.stage:has(#debug:not([hidden])) .banner { left: 312px; }
-/* Když je lišta Ladění vidět, město se kreslí až vedle ní, aby ho nezakrývala. */
-.stage:has(#debug:not([hidden])) :is(#city, .ground) { left: 296px; width: auto; right: 0; }
 
 /* banner incidentu */
 .banner { position: absolute; top: 16px; left: 16px; z-index: 1; display: flex; flex-direction: column; gap: 8px; width: min(400px, calc(100% - 32px)); }

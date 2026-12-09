@@ -918,7 +918,7 @@ export function createCity(svg, map, rawSpec, { onPick, onReady, onExpel }) {
   function renderLabel(label, device) {
     label.dataset.state = device.effective;
     const chip = label.firstChild;
-    chip.innerHTML = `<b class="bang" aria-label="podezřelý zdroj">!</b><svg class="ic" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">${ICONS[device.effective]}</svg><span></span>`;
+    chip.innerHTML = `<b class="bang" aria-label="probable source">!</b><svg class="ic" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">${ICONS[device.effective]}</svg><span></span>`;
     chip.lastChild.textContent = device.nickname;
   }
 

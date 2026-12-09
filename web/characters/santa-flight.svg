@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 0 540 190" width="540" height="190" role="img" aria-label="Santa letí se spřežením">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 0 540 190" width="540" height="190" role="img" aria-label="Santa flying with the reindeer">
 <style>
 @keyframes ch-wave { 0%, 100% { transform: rotate(4deg) } 50% { transform: rotate(-16deg) } }
 @keyframes ch-breathe { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-2px) } }

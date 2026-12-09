@@ -8,13 +8,13 @@ import { ICONS, STATE_NAMES } from "./theme.js";
 
 const $ = (id) => document.getElementById(id);
 const STATES = ["up", "degraded", "down", "impacted", "unknown"];
-const COUNT_WORDS = { up: "v provozu", degraded: "zhoršený", down: "výpadek", impacted: "zasaženo", unknown: "neznámý" };
+const COUNT_WORDS = { up: "up", degraded: "degraded", down: "down", impacted: "affected", unknown: "unknown" };
 const LEGEND = {
-  up: "svítí, odpovídá",
-  degraded: "odpovídá s chybami",
-  down: "neodpovídá",
-  impacted: "závisí na výpadku",
-  unknown: "chybí data",
+  up: "lit, answering",
+  degraded: "answering with errors",
+  down: "not answering",
+  impacted: "depends on an outage",
+  unknown: "no data",
 };
 
 const [map, spec] = await Promise.all([
@@ -52,7 +52,7 @@ function showGuide() {
   const target = devices.find((d) => d.type === "router") ?? devices.find((d) => d.type !== "gateway");
   if (!target) return;
   ui.guide = true;
-  city.showGuide(target.id, data.source === "api" ? "Tuhle budovu rozbiješ v Ladění vlevo." : "Klikni na tuhle budovu.");
+  city.showGuide(target.id, data.source === "api" ? "Break this building from Debug on the left." : "Click this building.");
   render();
 }
 
@@ -73,9 +73,8 @@ function esc(value) {
 
 const icon = (state) => `<svg class="ic ic-${state}" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">${ICONS[state]}</svg>`;
 
-function plural(n, one, few, many) {
-  if (n === 1) return `1 ${one}`;
-  return n >= 2 && n <= 4 ? `${n} ${few}` : `${n} ${many}`;
+function countLabel(n, one, many) {
+  return `${n} ${n === 1 ? one : many}`;
 }
 
 function byId(id) {
@@ -142,30 +141,30 @@ function renderHeader(s) {
   ).join("");
   const n = (s.incidents ?? []).length;
   $("incident-btn").hidden = n === 0;
-  $("incident-btn").innerHTML = `${icon("down")}${plural(n, "incident", "incidenty", "incidentů")}`;
+  $("incident-btn").innerHTML = `${icon("down")}${countLabel(n, "incident", "incidents")}`;
   const diagnose = $("diagnose");
   diagnose.hidden = data.source !== "api";
   diagnose.disabled = ui.diagnosis?.status === "running" || ui.busy;
-  diagnose.textContent = ui.diagnosis?.status === "running" ? "Diagnostika…" : "Diagnostika";
+  diagnose.textContent = ui.diagnosis?.status === "running" ? "Diagnosing…" : "Diagnose";
   const live = data.source === "api";
   $("source").className = `source ${ui.error ? "offline" : live ? "live" : "mock"}`;
-  $("source").textContent = ui.error ? "Bez spojení" : live ? "Živě" : "Mock data";
+  $("source").textContent = ui.error ? "No connection" : live ? "Live" : "Mock data";
 }
 
 function incidentTitle(inc) {
   if (inc.kind === "out-of-sight") {
-    return { lead: "Zdroj mimo dohled", name: plural(inc.suspects.length, "podezřelé", "podezřelá", "podezřelých"), id: "" };
+    return { lead: "Source out of sight", name: countLabel(inc.suspects.length, "suspect", "suspects"), id: "" };
   }
   const root = byId(inc.rootCause);
-  return { lead: "Pravděpodobný zdroj", name: root.nickname, id: root.id };
+  return { lead: "Probable source", name: root.nickname, id: root.id };
 }
 
 function incidentText(inc) {
   if (inc.kind === "out-of-sight") {
-    return "Tato zařízení hlásí výpadek, ale zařízení nad nimi není vidět. Zdroj je výš v síti, mimo dohled.";
+    return "These devices report an outage, but the device above them is not visible. The source is higher in the network, out of sight.";
   }
-  if (!inc.impacted.length) return "Na tomto zařízení zatím nic dalšího nezávisí, nebo ho drží redundance.";
-  return `Výpadek tohoto zařízení vysvětluje ${plural(inc.impacted.length, "zasažené", "zasažená", "zasažených")} zařízení.`;
+  if (!inc.impacted.length) return "Nothing else depends on this device yet, or redundancy is holding it up.";
+  return `This outage explains ${countLabel(inc.impacted.length, "affected device", "affected devices")}.`;
 }
 
 function renderBanner(s) {
@@ -178,12 +177,12 @@ function renderBanner(s) {
     .map((inc) => {
       const t = incidentTitle(inc);
       const chip = `<span class="chip ${inc.kind === "out-of-sight" ? "unknown" : "down"}">${icon(inc.kind === "out-of-sight" ? "unknown" : "down")}</span>`;
-      const count = inc.impacted.length ? plural(inc.impacted.length, "zasažené", "zasažená", "zasažených") : "nic dalšího";
+      const count = inc.impacted.length ? countLabel(inc.impacted.length, "affected", "affected") : "nothing else";
       if (inc !== open) {
         return `<button type="button" class="panel incident-row" data-incident="${esc(inc.id)}">${chip}<span class="muted">${t.lead}</span><strong>${esc(t.name)}</strong><span class="muted">${count}</span><svg class="chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>`;
       }
       const survived = inc.survivedByRedundancy.length
-        ? `<p class="survived">Díky redundanci běží dál: ${inc.survivedByRedundancy.map((id) => esc(byId(id).nickname)).join(", ")}.</p>`
+        ? `<p class="survived">Still running thanks to redundancy: ${inc.survivedByRedundancy.map((id) => esc(byId(id).nickname)).join(", ")}.</p>`
         : "";
       const head =
         inc.kind === "out-of-sight"
@@ -195,8 +194,8 @@ function renderBanner(s) {
         <p>${incidentText(inc)}</p>
         ${survived}
         <div class="columns">
-          <div><span class="caption">Pozorováno · ${inc.evidence.length}</span><ul class="rows">${inc.evidence.map(row).join("")}</ul></div>
-          <div><span class="caption">Odvozeno · ${inc.inference.length}</span><ul class="rows">${inc.inference.map(row).join("") || '<li class="muted">nic</li>'}</ul></div>
+          <div><span class="caption">Observed · ${inc.evidence.length}</span><ul class="rows">${inc.evidence.map(row).join("")}</ul></div>
+          <div><span class="caption">Inferred · ${inc.inference.length}</span><ul class="rows">${inc.inference.map(row).join("") || '<li class="muted">none</li>'}</ul></div>
         </div>
       </article>`;
     })
@@ -216,24 +215,24 @@ function renderDetail() {
         <h2>${esc(d.nickname)}</h2>
         <code>${esc(d.id)}</code>
       </div>
-      <button type="button" class="btn icon-btn" id="close-detail" aria-label="Zavřít">
+      <button type="button" class="btn icon-btn" id="close-detail" aria-label="Close">
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
       </button>
     </div>
     <div class="detail-state"><span class="pill ${d.effective}">${icon(d.effective)}${STATE_NAMES[d.effective]}</span></div>
     <dl>
-      <div><dt>Okrsek</dt><dd>${esc(segmentNames.get(d.segment) ?? d.segment)}</dd></div>
+      <div><dt>District</dt><dd>${esc(segmentNames.get(d.segment) ?? d.segment)}</dd></div>
     </dl>`;
   $("close-detail").onclick = () => select(null);
 }
 
 function fold(value) {
-  return value.toLocaleLowerCase("cs").normalize("NFD").replace(/\p{M}/gu, "");
+  return value.toLocaleLowerCase("en").normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function renderDebug() {
   const dock = $("debug-dock");
-  const devices = [...ui.debug].sort((a, b) => a.nickname.localeCompare(b.nickname, "cs"));
+  const devices = [...ui.debug].sort((a, b) => a.nickname.localeCompare(b.nickname, "en"));
   dock.hidden = devices.length === 0;
   const open = ui.debugOpen && devices.length > 0;
   dock.dataset.open = String(open);
@@ -247,10 +246,10 @@ function renderDebug() {
     ? shown.map((device) => {
       const broken = device.observed === "down";
       const fixing = ui.fixing === device.id;
-      const label = fixing ? "Opravují…" : broken ? "Opravit" : "Rozbít";
+      const label = fixing ? "Repairing…" : broken ? "Repair" : "Break";
       return `<li class="debug-row"><span>${esc(device.nickname)}</span><button type="button" class="btn ${broken ? "primary" : "danger"}" data-debug="${esc(device.id)}" data-observed="${broken ? "up" : "down"}" ${ui.busy || fixing ? "disabled" : ""}>${label}</button></li>`;
     }).join("")
-    : `<li class="muted debug-empty">Nic nenalezeno</li>`;
+    : `<li class="muted debug-empty">Nothing found</li>`;
   const list = $("debug-list");
   if (list.dataset.stamp === html) return;
   list.dataset.stamp = html;
@@ -271,7 +270,7 @@ function repair(id) {
 function renderLegend() {
   $("legend-panel").hidden = !ui.legend;
   $("legend-btn").setAttribute("aria-expanded", String(ui.legend));
-  $("legend-panel").innerHTML = `<span class="caption">Legenda</span><ul>${shownStates().map(
+  $("legend-panel").innerHTML = `<span class="caption">Legend</span><ul>${shownStates().map(
     (st) => `<li><span class="chip ${st}">${icon(st)}</span><strong>${STATE_NAMES[st]}</strong><span class="muted">${LEGEND[st]}</span></li>`,
   ).join("")}</ul>`;
 }

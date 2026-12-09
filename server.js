@@ -1,29 +1,15 @@
+import { watch } from "node:fs";
+import { readFile } from "node:fs/promises";
 import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
 import { apiError, handleApi } from "./api.js";
 
 const port = Number(process.env.PORT ?? 8000);
 const dev = process.env.NODE_ENV !== "production";
-const bootId = String(Date.now());
+let bootId = String(Date.now());
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-
-function escapeHtml(value) {
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-async function loadDevices() {
-  const result = await pool.query(
-    `SELECT d.id, d.nickname, d.type, d.segment, o.observed
-     FROM devices AS d
-     JOIN observations AS o ON o.device_id = d.id
-     ORDER BY d.id`,
-  );
-  return result.rows;
-}
 
 const liveReloadScript = `<script>
 (() => {
@@ -38,40 +24,54 @@ const liveReloadScript = `<script>
 })();
 </script>`;
 
-function page(devices) {
-  const items = devices
-    .map(
-      (device) =>
-        `<li>${escapeHtml(device.nickname)} <code>${escapeHtml(device.id)}</code> — ${escapeHtml(device.observed)}</li>`,
-    )
-    .join("");
+const webRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "web");
 
-  return `<!DOCTYPE html>
-<html lang="cs">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>fabric-merry</title>
-  <style>
-    body { margin: 0; font-family: system-ui, sans-serif; background: #101418; color: #e8eef4; }
-    main { max-width: 40rem; margin: 0 auto; padding: 2rem; }
-    h1 { margin: 0 0 0.5rem; letter-spacing: -0.03em; }
-    p, li { color: #c5d0da; }
-    code { color: #9aabba; }
-    a { color: #f2d48a; }
-  </style>
-</head>
-<body>
-  <main>
-    <h1>fabric-merry</h1>
-    <p>${dev
-      ? "Node běží přímo na tomhle počítači a po uložení souboru se stránka obnoví."
-      : "Aplikace běží z Docker Compose."} Seznam je seed z Postgresu, ${devices.length} zařízení. <a href="/api/docs">API</a></p>
-    <ul>${items}</ul>
-  </main>
-  ${dev ? liveReloadScript : ""}
-</body>
-</html>`;
+// Ve vývoji změna ve web/ obnoví stránku stejně jako restart serveru: live reload sleduje bootId.
+if (dev) watch(webRoot, { recursive: true }, () => {
+  bootId = String(Date.now());
+});
+const STATIC_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+};
+
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' https://fonts.googleapis.com",
+  "font-src https://fonts.gstatic.com",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+/** Frontend z web/. Bez build kroku: soubory jdou ven tak, jak jsou. */
+async function serveStatic(response, pathname) {
+  const file = path.join(webRoot, pathname === "/" ? "index.html" : pathname);
+  const type = STATIC_TYPES[path.extname(file)];
+  if (!file.startsWith(webRoot + path.sep) || !type) return false;
+  let body;
+  try {
+    body = await readFile(file);
+  } catch {
+    return false;
+  }
+  if (dev && file.endsWith("index.html")) body = String(body).replace("</body>", `${liveReloadScript}</body>`);
+  response.writeHead(200, {
+    "content-type": type,
+    "cache-control": dev ? "no-store" : "no-cache",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    // Ve vývoji běží vložený skript pro live reload, proto CSP jen v produkci.
+    ...(dev ? {} : { "content-security-policy": CSP }),
+  });
+  response.end(body);
+  return true;
 }
 
 const server = http.createServer(async (request, response) => {
@@ -96,18 +96,7 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
-  if (request.method === "GET" && url.pathname === "/") {
-    try {
-      const devices = await loadDevices();
-      response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-      response.end(page(devices));
-    } catch (error) {
-      console.error(error);
-      response.writeHead(500, { "content-type": "text/plain; charset=utf-8" });
-      response.end("Databáze není dostupná.");
-    }
-    return;
-  }
+  if (request.method === "GET" && (await serveStatic(response, url.pathname))) return;
 
   response.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
   response.end("Nenalezeno");

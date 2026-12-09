@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NorthPole</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 16 24.4 7.6M16 16 24.4 24.4M16 16 7.6 24.4M16 16 7.6 7.6" fill="none" stroke="#FFB648" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="24.4" cy="7.6" r="2.1" fill="#FFB648"/><circle cx="24.4" cy="24.4" r="2.1" fill="#FFB648"/>
+        <circle cx="7.6" cy="24.4" r="2.1" fill="#FFB648"/><circle cx="7.6" cy="7.6" r="2.1" fill="#FFB648"/>
+        <path d="M16 1 18.6 13.4 27 16 18.6 18.6 16 31 13.4 18.6 5 16 13.4 13.4Z" fill="#FFB648"/>
+      </svg>
+      <span>NorthPole</span>
+    </div>
+    <div class="counts" id="counts"></div>
+    <button type="button" class="incident-btn" id="incident-btn" hidden></button>
+    <div class="spacer"></div>
+    <span class="source" id="source"></span>
+    <button type="button" class="btn quiet" id="reset">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7a4.5 4.5 0 1 0 1.4-3.3M2.5 2v2.5H5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Reset
+    </button>
+  </header>
+
+  <main class="stage">
+    <svg id="city" role="img" aria-label="Síť jako město" preserveAspectRatio="xMidYMid meet"></svg>
+    <section class="banner" id="banner" aria-live="polite" hidden></section>
+    <aside class="panel detail" id="detail" hidden></aside>
+    <div class="legend">
+      <section class="panel legend-panel" id="legend-panel" aria-label="Legenda" hidden></section>
+      <button type="button" class="btn panel-btn" id="legend-btn" aria-expanded="false">
+        Legenda
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <p class="hint" id="hint" hidden>Klikni na budovu a zkus ji rozbít.</p>
+    <p class="error" id="error" role="alert" hidden></p>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

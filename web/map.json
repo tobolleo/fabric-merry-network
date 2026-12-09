@@ -1,0 +1,34 @@
+{
+  "note": "Statická mapa města. Jednotky jsou dílky mřížky, x a y leží na zemi. Budova má vlastní id a typ, zařízení na ni posadí buildingId z API. Kabely jsou trasy mezi dvěma budovami; dvojice bez trasy dostane rovný kabel ve tvaru L.",
+  "slabs": [
+    { "segment": "edge", "name": "Okraj", "x": 0, "y": 0, "w": 2.7, "d": 5.6 },
+    { "segment": "core", "name": "Jádro", "x": 0, "y": 6.0, "w": 5.6, "d": 2.7 },
+    { "segment": "dilna", "name": "Dílna", "x": 6.0, "y": 3.1, "w": 8.6, "d": 5.6 },
+    { "segment": "kancelar", "name": "Kancelář", "x": 0, "y": 9.1, "w": 8.5, "d": 5.7 }
+  ],
+  "buildings": [
+    { "id": "bld-gw-internet", "kind": "gateway", "x": 1.35, "y": 1.35 },
+    { "id": "bld-fw-01", "kind": "firewall", "x": 1.35, "y": 4.25 },
+    { "id": "bld-core-r1", "kind": "router", "x": 1.35, "y": 7.35 },
+    { "id": "bld-core-r2", "kind": "router", "x": 4.25, "y": 7.35 },
+    { "id": "bld-sw-web", "kind": "switch", "x": 7.35, "y": 7.35 },
+    { "id": "bld-web-01", "kind": "server", "x": 7.35, "y": 4.45 },
+    { "id": "bld-web-02", "kind": "server", "x": 10.25, "y": 4.45 },
+    { "id": "bld-db-01", "kind": "database", "x": 10.25, "y": 7.35 },
+    { "id": "bld-eshop", "kind": "service", "x": 13.15, "y": 5.9 },
+    { "id": "bld-sw-office", "kind": "switch", "x": 1.35, "y": 10.45 },
+    { "id": "bld-ap-office", "kind": "ap", "x": 1.35, "y": 13.45 },
+    { "id": "bld-pc-support", "kind": "endpoint", "x": 4.25, "y": 13.45 },
+    { "id": "bld-nas-backup", "kind": "server", "x": 7.15, "y": 13.45 }
+  ],
+  "cables": [
+    { "from": "bld-fw-01", "to": "bld-core-r2", "path": [[1.35, 4.25], [1.35, 5.8], [4.25, 5.8], [4.25, 7.35]] },
+    { "from": "bld-core-r1", "to": "bld-sw-web", "path": [[1.35, 7.35], [1.35, 8.9], [7.35, 8.9], [7.35, 7.35]] },
+    { "from": "bld-sw-web", "to": "bld-web-02", "path": [[7.35, 7.35], [7.35, 5.9], [10.25, 5.9], [10.25, 4.45]] },
+    { "from": "bld-web-01", "to": "bld-eshop", "path": [[7.35, 4.45], [7.35, 3.3], [13.15, 3.3], [13.15, 5.9]] },
+    { "from": "bld-web-02", "to": "bld-eshop", "path": [[10.25, 4.45], [13.15, 4.45], [13.15, 5.9]] },
+    { "from": "bld-db-01", "to": "bld-eshop", "path": [[10.25, 7.35], [13.15, 7.35], [13.15, 5.9]] },
+    { "from": "bld-sw-office", "to": "bld-pc-support", "path": [[1.35, 10.45], [1.35, 11.95], [4.25, 11.95], [4.25, 13.45]] },
+    { "from": "bld-sw-office", "to": "bld-nas-backup", "path": [[1.35, 10.45], [1.35, 11.95], [7.15, 11.95], [7.15, 13.45]] }
+  ]
+}

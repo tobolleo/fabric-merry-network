@@ -1,0 +1,326 @@
+{
+  "devices": [
+    {
+      "id": "ap-office",
+      "name": "Lampa na náměstí",
+      "nickname": "Lampa na náměstí",
+      "type": "ap",
+      "segment": "kancelar",
+      "buildingId": "bld-ap-office",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "ap-office-on-sw-office",
+          "parentId": "sw-office",
+          "redundancyGroup": null
+        }
+      ]
+    },
+    {
+      "id": "core-r1",
+      "name": "Nová radnice",
+      "nickname": "Nová radnice",
+      "type": "router",
+      "segment": "core",
+      "buildingId": "bld-core-r1",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "core-r1-on-fw-01",
+          "parentId": "fw-01",
+          "redundancyGroup": null
+        }
+      ]
+    },
+    {
+      "id": "core-r2",
+      "name": "Pošta",
+      "nickname": "Pošta",
+      "type": "router",
+      "segment": "core",
+      "buildingId": "bld-core-r2",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "core-r2-on-fw-01",
+          "parentId": "fw-01",
+          "redundancyGroup": null
+        }
+      ]
+    },
+    {
+      "id": "db-01",
+      "name": "Sklad dárků",
+      "nickname": "Sklad dárků",
+      "type": "database",
+      "segment": "dilna",
+      "buildingId": "bld-db-01",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "db-01-on-sw-web",
+          "parentId": "sw-web",
+          "redundancyGroup": null
+        }
+      ]
+    },
+    {
+      "id": "eshop",
+      "name": "Santova dílna",
+      "nickname": "Santova dílna",
+      "type": "service",
+      "segment": "dilna",
+      "buildingId": "bld-eshop",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "eshop-on-db-01",
+          "parentId": "db-01",
+          "redundancyGroup": null
+        },
+        {
+          "id": "eshop-on-web-01",
+          "parentId": "web-01",
+          "redundancyGroup": "web"
+        },
+        {
+          "id": "eshop-on-web-02",
+          "parentId": "web-02",
+          "redundancyGroup": "web"
+        }
+      ]
+    },
+    {
+      "id": "fw-01",
+      "name": "Městská brána",
+      "nickname": "Městská brána",
+      "type": "firewall",
+      "segment": "edge",
+      "buildingId": "bld-fw-01",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "fw-01-on-gw-internet",
+          "parentId": "gw-internet",
+          "redundancyGroup": null
+        }
+      ]
+    },
+    {
+      "id": "gw-internet",
+      "name": "Polární hvězda",
+      "nickname": "Polární hvězda",
+      "type": "gateway",
+      "segment": "edge",
+      "buildingId": "bld-gw-internet",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": []
+    },
+    {
+      "id": "nas-backup",
+      "name": "Archiv přání",
+      "nickname": "Archiv přání",
+      "type": "server",
+      "segment": "kancelar",
+      "buildingId": "bld-nas-backup",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "nas-backup-on-sw-office",
+          "parentId": "sw-office",
+          "redundancyGroup": null
+        }
+      ]
+    },
+    {
+      "id": "pc-support",
+      "name": "Domek podpory",
+      "nickname": "Domek podpory",
+      "type": "endpoint",
+      "segment": "kancelar",
+      "buildingId": "bld-pc-support",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "pc-support-on-sw-office",
+          "parentId": "sw-office",
+          "redundancyGroup": null
+        }
+      ]
+    },
+    {
+      "id": "sw-office",
+      "name": "Rozvodna Kancelář",
+      "nickname": "Rozvodna Kancelář",
+      "type": "switch",
+      "segment": "kancelar",
+      "buildingId": "bld-sw-office",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "sw-office-on-core-r1",
+          "parentId": "core-r1",
+          "redundancyGroup": null
+        }
+      ]
+    },
+    {
+      "id": "sw-web",
+      "name": "Rozvodna Dílna",
+      "nickname": "Rozvodna Dílna",
+      "type": "switch",
+      "segment": "dilna",
+      "buildingId": "bld-sw-web",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "sw-web-on-core-r1",
+          "parentId": "core-r1",
+          "redundancyGroup": "core"
+        },
+        {
+          "id": "sw-web-on-core-r2",
+          "parentId": "core-r2",
+          "redundancyGroup": "core"
+        }
+      ]
+    },
+    {
+      "id": "web-01",
+      "name": "Dílna elfů 1",
+      "nickname": "Dílna elfů 1",
+      "type": "server",
+      "segment": "dilna",
+      "buildingId": "bld-web-01",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "web-01-on-sw-web",
+          "parentId": "sw-web",
+          "redundancyGroup": null
+        }
+      ]
+    },
+    {
+      "id": "web-02",
+      "name": "Dílna elfů 2",
+      "nickname": "Dílna elfů 2",
+      "type": "server",
+      "segment": "dilna",
+      "buildingId": "bld-web-02",
+      "observed": "up",
+      "observedAt": "2026-12-09T00:00:00.000Z",
+      "dependencies": [
+        {
+          "id": "web-02-on-sw-web",
+          "parentId": "sw-web",
+          "redundancyGroup": null
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "ap-office-on-sw-office",
+      "childId": "ap-office",
+      "parentId": "sw-office",
+      "redundancyGroup": null
+    },
+    {
+      "id": "core-r1-on-fw-01",
+      "childId": "core-r1",
+      "parentId": "fw-01",
+      "redundancyGroup": null
+    },
+    {
+      "id": "core-r2-on-fw-01",
+      "childId": "core-r2",
+      "parentId": "fw-01",
+      "redundancyGroup": null
+    },
+    {
+      "id": "db-01-on-sw-web",
+      "childId": "db-01",
+      "parentId": "sw-web",
+      "redundancyGroup": null
+    },
+    {
+      "id": "eshop-on-db-01",
+      "childId": "eshop",
+      "parentId": "db-01",
+      "redundancyGroup": null
+    },
+    {
+      "id": "eshop-on-web-01",
+      "childId": "eshop",
+      "parentId": "web-01",
+      "redundancyGroup": "web"
+    },
+    {
+      "id": "eshop-on-web-02",
+      "childId": "eshop",
+      "parentId": "web-02",
+      "redundancyGroup": "web"
+    },
+    {
+      "id": "fw-01-on-gw-internet",
+      "childId": "fw-01",
+      "parentId": "gw-internet",
+      "redundancyGroup": null
+    },
+    {
+      "id": "nas-backup-on-sw-office",
+      "childId": "nas-backup",
+      "parentId": "sw-office",
+      "redundancyGroup": null
+    },
+    {
+      "id": "pc-support-on-sw-office",
+      "childId": "pc-support",
+      "parentId": "sw-office",
+      "redundancyGroup": null
+    },
+    {
+      "id": "sw-office-on-core-r1",
+      "childId": "sw-office",
+      "parentId": "core-r1",
+      "redundancyGroup": null
+    },
+    {
+      "id": "sw-web-on-core-r1",
+      "childId": "sw-web",
+      "parentId": "core-r1",
+      "redundancyGroup": "core"
+    },
+    {
+      "id": "sw-web-on-core-r2",
+      "childId": "sw-web",
+      "parentId": "core-r2",
+      "redundancyGroup": "core"
+    },
+    {
+      "id": "web-01-on-sw-web",
+      "childId": "web-01",
+      "parentId": "sw-web",
+      "redundancyGroup": null
+    },
+    {
+      "id": "web-02-on-sw-web",
+      "childId": "web-02",
+      "parentId": "sw-web",
+      "redundancyGroup": null
+    }
+  ]
+}

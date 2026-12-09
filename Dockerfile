@@ -8,6 +8,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
 COPY server.js api.js openapi.json ./
+COPY web ./web
 
 ENV NODE_ENV=production
 ENV PORT=8000

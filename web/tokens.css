@@ -1,0 +1,60 @@
+/* NorthPole – Polární noc. Jediný zdroj barev, písma a rozměrů. Pouze tmavý režim. */
+:root {
+  /* neutrální škála: od pozadí po text */
+  --np-night-0: #0A0F1C; /* pozadí, noční obloha */
+  --np-night-1: #0F1626; /* panely */
+  --np-night-2: #162035; /* vyvýšené plochy, zem */
+  --np-night-3: #222E48; /* jemné okraje, okrsky */
+  --np-night-4: #5A6B90; /* okraje ovládacích prvků (3,05 : 1 na night-2) */
+  --np-night-5: #8A97B4; /* tlumený text, ikony (5,6 : 1 na night-2) */
+  --np-night-6: #B9C3D8; /* sekundární text */
+  --np-night-7: #E9EEF7; /* text */
+  --np-snow: #F2F6FF;
+
+  /* značka a stavy. Zelená se nepoužívá: roli "v pořádku" má světlo. */
+  --np-amber: #FFB648;        /* značka + v provozu */
+  --np-amber-hover: #FBC87B;
+  --np-orange: #F47B2A;       /* zhoršený */
+  --np-red: #F2555C;          /* výpadek, chyba */
+  --np-impacted: #7C9CCB;     /* zasaženo */
+  --np-unknown: #9096A0;      /* neznámý */
+
+  --np-state-up: var(--np-amber);
+  --np-state-degraded: var(--np-orange);
+  --np-state-down: var(--np-red);
+  --np-state-impacted: var(--np-impacted);
+  --np-state-unknown: var(--np-unknown);
+
+  /* plochy */
+  --np-bg: radial-gradient(ellipse 75% 75% at 50% 55%, var(--np-night-2) 0%, var(--np-night-1) 58%, var(--np-night-0) 100%);
+  --np-panel: rgb(15 22 38 / 0.78);      /* night-1 na 78 % */
+  --np-panel-blur: 14px;
+  --np-line: rgb(138 151 180 / 0.18);    /* night-5 na 18 % */
+  --np-header: rgb(10 15 28 / 0.72);
+
+  /* písmo: balíčky @fontsource-variable/geist a @fontsource-variable/geist-mono */
+  --np-font-sans: "Geist Variable", Geist, Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --np-font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --np-text-12: 12px; --np-leading-12: 16px;
+  --np-text-13: 13px; --np-leading-13: 20px;
+  --np-text-14: 14px; --np-leading-14: 20px;
+  --np-text-16: 16px; --np-leading-16: 24px;
+  --np-text-20: 20px; --np-leading-20: 28px;
+  --np-text-28: 28px; --np-leading-28: 36px;
+
+  /* rozestupy (násobky 4) a tvar */
+  --np-space-1: 4px; --np-space-2: 8px; --np-space-3: 12px; --np-space-4: 16px;
+  --np-space-6: 24px; --np-space-8: 32px; --np-space-12: 48px;
+  --np-radius-sm: 8px;  /* tlačítka, pole, štítky */
+  --np-radius-md: 10px;
+  --np-radius-lg: 12px; /* panely */
+  --np-control-h: 32px;
+  --np-focus-ring: 0 0 0 2px var(--np-night-0), 0 0 0 4px var(--np-amber);
+
+  /* pohyb */
+  --np-cascade-step: 150ms;  /* zpoždění na úroveň závislosti */
+  --np-cascade-fade: 380ms;  /* zhasnutí / rozsvícení jedné budovy */
+}
+
+html { color-scheme: dark; }
+body { margin: 0; background: var(--np-night-0); color: var(--np-night-7); font-family: var(--np-font-sans); font-size: var(--np-text-14); line-height: var(--np-leading-14); }

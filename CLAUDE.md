@@ -14,4 +14,14 @@ Diagnostiku a mapu určuje [docs/CONTRACT.md](docs/CONTRACT.md). Před sekcí 4 
 - `GET /api/devices` a `GET /api/topology` vrací zařízení, `buildingId`, stav i závislosti. Frontend je na statickou mapu jen promítne.
 - `PATCH /api/devices/:id` nemění id ani pozorovaný stav. Dokumentace je na `/api/docs`.
 
-Aplikace je `server.js` a Postgres (`db/seed.sql`). Engine diagnostiku zatím nepočítá.
+Aplikace je `server.js` a Postgres (`db/seed.sql`). Engine diagnostiku na serveru zatím nepočítá. Frontend je `web/` bez build kroku a server ho servíruje na `/`. Výchozí jsou mock data (`web/mock/topology.json`), `?data=api` čte `GET /api/topology`. Efektivní stavy a incidenty zatím počítá `web/src/engine.js` v prohlížeči.
+
+## Design
+
+Pravidla jsou v [docs/DESIGN.md](docs/DESIGN.md). Nejdůležitější:
+
+1. Barvy, písmo a rozměry ber jen z `web/tokens.css` a `web/src/theme.js`. Zelenou nepoužívej.
+2. Stav nikdy neukazuj jen barvou: vždy symbol a tvar štítku.
+3. Teplo ve scéně vychází jen z oken a světýlek. Budovy mají chladné barvy.
+4. Piš „pravděpodobný zdroj“, nikdy „příčina potvrzena“.
+5. Nepřidávej panely. Štítky nad budovami trvale jen u problémů a výběru.

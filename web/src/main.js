@@ -22,9 +22,41 @@ const [map, spec] = await Promise.all([
   fetch("/buildings.spec.json").then((r) => r.json()),
 ]);
 
-const ui = { snapshot: null, selected: null, openIncident: null, legend: false, error: null, busy: false, debug: [] };
+const ui = { snapshot: null, selected: null, openIncident: null, legend: false, error: null, busy: false, debug: [], fixing: null };
 const MONITOR_STATES = ["up", "down"];
-const city = createCity($("city"), map, spec, { onPick: select });
+// Parta přiběhne (0,9 s), chvíli buší kladivem a pak se zařízení opraví.
+const REPAIR_MS = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2400;
+const GUIDE_KEY = "northpole-guide-seen";
+const city = createCity($("city"), map, spec, { onPick: select, onReady: showGuide });
+
+/**
+ * Průvodce jen při prvním spuštění: skřítek stojí u budovy a ukáže, že výpadek se vyvolává v Ladění.
+ * Stránka vazby nezná, takže budovu vybere podle typu: router v jádru sítě má nejvíc co zhasnout.
+ */
+function showGuide() {
+  if (ui.interacted) return;
+  try {
+    if (localStorage.getItem(GUIDE_KEY)) return;
+  } catch {
+    return;
+  }
+  const devices = ui.snapshot?.devices ?? [];
+  const target = devices.find((d) => d.type === "router") ?? devices.find((d) => d.type !== "gateway");
+  if (!target) return;
+  ui.guide = true;
+  city.showGuide(target.id, data.source === "api" ? "Tuhle budovu rozbiješ v Ladění vlevo." : "Klikni na tuhle budovu.");
+  render();
+}
+
+function dismissGuide() {
+  ui.interacted = true;
+  if (!ui.guide) return;
+  ui.guide = false;
+  city.hideGuide();
+  try {
+    localStorage.setItem(GUIDE_KEY, "1");
+  } catch {}
+}
 const segmentNames = new Map(map.slabs.map((s) => [s.segment, s.name]));
 
 function esc(value) {
@@ -48,6 +80,7 @@ function row(id) {
 }
 
 function select(id) {
+  dismissGuide();
   ui.selected = ui.selected === id ? null : id;
   render();
 }
@@ -193,12 +226,25 @@ function renderDebug() {
   const html = `<span class="caption">Ladění</span><ul class="rows">${devices
     .map((device) => {
       const broken = device.observed === "down";
-      return `<li class="debug-row"><span>${esc(device.nickname)}</span><button type="button" class="btn ${broken ? "primary" : "danger"}" data-debug="${esc(device.id)}" data-observed="${broken ? "up" : "down"}" ${ui.busy ? "disabled" : ""}>${broken ? "Opravit" : "Rozbít"}</button></li>`;
+      const fixing = ui.fixing === device.id;
+      const label = fixing ? "Opravují…" : broken ? "Opravit" : "Rozbít";
+      return `<li class="debug-row"><span>${esc(device.nickname)}</span><button type="button" class="btn ${broken ? "primary" : "danger"}" data-debug="${esc(device.id)}" data-observed="${broken ? "up" : "down"}" ${ui.busy || fixing ? "disabled" : ""}>${label}</button></li>`;
     })
     .join("")}</ul>`;
   if (panel.dataset.stamp === html) return;
   panel.dataset.stamp = html;
   panel.innerHTML = html;
+}
+
+/** Oprava z Ladění: skřítci se seběhnou k budově, chvíli buší kladivem a pak se zařízení nahlásí jako běžící. */
+function repair(id) {
+  if (ui.fixing) return;
+  ui.fixing = id;
+  render();
+  setTimeout(() => {
+    ui.fixing = null;
+    act(() => data.report(id, "up"));
+  }, REPAIR_MS);
 }
 
 function renderLegend() {
@@ -220,14 +266,19 @@ function render() {
   renderDetail();
   renderDebug();
   renderLegend();
-  $("hint").hidden = Boolean(ui.selected || (s.incidents ?? []).length);
-  city.update(s, ui.selected);
+  $("hint").hidden = Boolean(ui.selected || (s.incidents ?? []).length || ui.guide);
+  city.update(s, ui.selected, { fixing: ui.fixing, diagnosis: ui.diagnosis?.status });
+  // Santa hlídá celek: létá, jen když všechny budovy svítí. Při výpadku zmizí.
+  ui.calm = (s.summary?.down ?? 0) === 0 && !(s.incidents ?? []).length;
+  if (!ui.calm) $("santa").classList.remove("flying");
 }
 
 document.addEventListener("click", (event) => {
   const debug = event.target.closest("[data-debug]");
   if (debug) {
-    act(() => data.report(debug.dataset.debug, debug.dataset.observed));
+    dismissGuide();
+    if (debug.dataset.observed === "up") repair(debug.dataset.debug);
+    else act(() => data.report(debug.dataset.debug, "down"));
     return;
   }
   const pick = event.target.closest("[data-pick]");
@@ -243,9 +294,24 @@ document.addEventListener("click", (event) => {
     render();
   }
 });
+const VIEW_KEYS = {
+  q: () => city.rotate(-90),
+  e: () => city.rotate(90),
+  "+": () => city.zoom(1.4),
+  "=": () => city.zoom(1.4),
+  "-": () => city.zoom(1 / 1.4),
+  0: () => city.fit(),
+};
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && ui.selected) select(null);
+  if (event.metaKey || event.ctrlKey || event.altKey || (event.target instanceof Element && event.target.closest("input, textarea"))) return;
+  VIEW_KEYS[event.key.toLowerCase()]?.();
 });
+$("rotate-left").onclick = () => city.rotate(-90);
+$("rotate-right").onclick = () => city.rotate(90);
+$("zoom-in").onclick = () => city.zoom(1.4);
+$("zoom-out").onclick = () => city.zoom(1 / 1.4);
+$("fit").onclick = () => city.fit();
 $("legend-btn").onclick = () => {
   ui.legend = !ui.legend;
   renderLegend();
@@ -257,6 +323,22 @@ $("incident-btn").onclick = () => {
 $("diagnose").onclick = () => act(() => data.startDiagnosis());
 $("reset").onclick = () => act(() => data.reset());
 
+/**
+ * Santa přeletí oblohu jednou za čas. Mezi přelety je skrytý, takže jeho animace nic nestojí.
+ * Při omezeném pohybu nelétá vůbec.
+ */
+function scheduleSanta(delay) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  setTimeout(() => {
+    if (ui.calm) $("santa").classList.add("flying");
+    else scheduleSanta(5000);
+  }, delay);
+}
+$("santa").addEventListener("animationend", () => {
+  $("santa").classList.remove("flying");
+  scheduleSanta(20000);
+});
+
 await refresh();
-document.fonts.ready.then(() => ui.snapshot && city.remeasure(ui.snapshot));
+scheduleSanta(4000);
 data.watch(refresh);

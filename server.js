@@ -71,7 +71,8 @@ async function serveStatic(response, pathname) {
     "x-content-type-options": "nosniff",
     "referrer-policy": "no-referrer",
     // Ve vývoji běží vložený skript pro live reload, proto CSP jen v produkci.
-    ...(dev ? {} : { "content-security-policy": CSP }),
+    // CSP jen pro HTML: animované SVG postav mají vlastní <style> a načítají se jako obrázky.
+    ...(dev || !type.startsWith("text/html") ? {} : { "content-security-policy": CSP }),
   });
   response.end(body);
   return true;

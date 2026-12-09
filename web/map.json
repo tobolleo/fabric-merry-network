@@ -1,10 +1,10 @@
 {
-  "note": "Statická mapa města. Jednotky jsou dílky mřížky, x a y leží na zemi. Budova má vlastní id a typ, zařízení na ni posadí buildingId z API. Kabely jsou trasy mezi dvěma budovami; dvojice bez trasy dostane rovný kabel ve tvaru L.",
+  "note": "Statická mapa města. Jednotky jsou dílky mřížky, x a y leží na zemi. Budova má vlastní id a typ, zařízení na ni posadí buildingId z API. Kabely jsou trasy mezi dvěma budovami; dvojice bez trasy dostane rovný kabel ve tvaru L. Okrsek má cedulku s názvem: `sign` je její střed a osa desky (x nebo y), místo je volné mezi budovami a stromky.",
   "slabs": [
-    { "segment": "edge", "name": "Okraj", "x": 0, "y": 0, "w": 2.7, "d": 5.6 },
-    { "segment": "core", "name": "Jádro", "x": 0, "y": 6.0, "w": 5.6, "d": 2.7 },
-    { "segment": "dilna", "name": "Dílna", "x": 6.0, "y": 3.1, "w": 8.6, "d": 5.6 },
-    { "segment": "kancelar", "name": "Kancelář", "x": 0, "y": 9.1, "w": 8.5, "d": 5.7 }
+    { "segment": "edge", "name": "Okraj", "x": 0, "y": 0, "w": 2.7, "d": 5.6, "sign": { "x": 2.35, "y": 4.55, "axis": "y" } },
+    { "segment": "core", "name": "Jádro", "x": 0, "y": 6.0, "w": 5.6, "d": 2.7, "sign": { "x": 2.25, "y": 8.35, "axis": "x" } },
+    { "segment": "dilna", "name": "Dílna", "x": 6.0, "y": 3.1, "w": 8.6, "d": 5.6, "sign": { "x": 13.64, "y": 8.35, "axis": "x" } },
+    { "segment": "kancelar", "name": "Kancelář", "x": 0, "y": 9.1, "w": 8.5, "d": 5.7, "sign": { "x": 8.15, "y": 10.42, "axis": "y" } }
   ],
   "buildings": [
     { "id": "bld-gw-internet", "kind": "gateway", "x": 1.35, "y": 1.35 },

@@ -56,6 +56,9 @@ Symboly kresli jako ikony, ne jako emoji.
 - Hlavička: logo, počty podle stavů, počet incidentů, Živě, Reset, Nastavení.
 - Štítek nad budovou je trvale vidět jen u stavů down, degraded, unknown a u vybraného zařízení. Zasažené štítky se ukazují,
   dokud jich je nejvýše 4. Ostatní po najetí myší (`labelAlwaysVisible` v `theme.js`).
+- Štítky budov jsou HTML nad postavami v pixelech obrazovky, s nožičkou k budově.
+- Okrsek má 3D ceduli na sloupcích se sněhovou čepicí. Místo a osu určuje `sign` v `web/map.json`, nápis leží v rovině
+  desky a čte se zleva doprava, lampička na sloupku svítí barvou nejhoršího stavu v okrsku.
 - Banner incidentu: pravděpodobný zdroj, seznamy Pozorováno a Odvozeno. Při otevřeném detailu se sbalí na jeden řádek.
 - Panel detailu: typ, přezdívka, ID, stav budovy, okrsek. Bez vazeb, bez zdroje a bez Rozbít.
 - Lišta Ladění: přezdívka a Rozbít nebo Opravit podle vlastního hlášení. Na mapě ten rozdíl není.
@@ -70,7 +73,7 @@ Symboly kresli jako ikony, ne jako emoji.
 
 ## 3D město
 
-Město se zatím kreslí jako izometrické SVG stejně jako prototyp (`web/src/city.js`): geometrie z `web/buildings.spec.json`, pozice ze statické mapy `web/map.json`. Kamera se neotáčí. Body níže platí pro případný přechod na three.js.
+Město se kreslí jako izometrické SVG stejně jako prototyp (`web/src/city.js`): geometrie z `web/buildings.spec.json`, pozice ze statické mapy `web/map.json`. Kamera se otáčí kolem svislé osy dokola (tlačítka po 90°, Shift nebo pravé tlačítko a tažení), kolečko přibližuje ke kurzoru, tažení posouvá. Při otáčení se scéna znovu promítne a okna se zrcadlí i na zadní stěny. Body níže, které mluví o three.js, platí pro případný přechod na něj.
 
 - Ortografická kamera, izometrický úhel, otáčení jen kolem svislé osy v omezeném rozsahu, po načtení záběr na celé město.
 - Budovy jsou z kvádrů, válců a kuželů přímo v kódu, ploché stínování. Geometrie devíti typů je v `buildings.spec.json`.
@@ -96,9 +99,21 @@ Město se zatím kreslí jako izometrické SVG stejně jako prototyp (`web/src/c
 
 ## Postavy
 
-- Santa letí se spřežením nad městem, dokud není žádný incident. Je jantarový, protože červená znamená výpadek.
-- Skřítci čekají u velké dílny a nosí světlo podél kabelu. Při opravě se seběhnou k opravovanému zařízení.
-- Krampus stojí u pravděpodobného zdroje incidentu a po opravě zmizí.
+Kresby a role jsou z exportu postav z Claude Design: animované SVG ve `web/characters/`, chování ve `web/src/actors.js`. Každá postava má jednu práci a na scéně je, jen když něco říká. Postavy znají jen to, co zná mapa: stav budov, a po diagnostice zjištěné vazby a podezřelé zdroje (viz `DOCS.md`).
+
+- Santa přeletí oblohu jednou za čas, jen když všechny budovy svítí. Je jantarový, protože červená znamená výpadek.
+- Šíření výpadku: každá budova, která zhasne, blikne červeným kruhem, rozsvícená teplým. Je vidět, že se něco šíří, ne odkud.
+- Diagnostika: skřítek s lucernou dojde k zařízení, které agent právě prověřil, a nově zjištěná vazba se od něj natáhne jako kabel.
+- Krampus dopadne k podezřelému zdroji, až ho diagnostika najde (a jen dokud je dole). Velikost S, M, L podle počtu budov,
+  které za ním po zjištěných vazbách zhasly. Řetěz vede po těchto vazbách, kolem zhasnuté budovy je okov.
+  Štítek podezřelého zdroje má jantarový vykřičník.
+- Hlídka: po diagnostice chodí skřítek od brány po zjištěných svítících kabelech a zastaví se před prvním zhasnutým zařízením.
+- Parta: Opravit v Ladění přivolá tři skřítky, buší kladivem, po rozsvícení jednou vyskočí a odejdou. Pak dopadne dárek.
+- Průvodce: při prvním spuštění skřítek u budovy ukáže, že výpadek se vyvolává v Ladění.
+
+Lišta Ladění je vlevo a město se kreslí až vedle ní, aby ji nepřekrývala.
+Vrstvy odspodu: zem (SVG), záře a pulsy v kabelech (HTML), budovy a cedule okrsků (SVG), postavy, štítky (HTML), Santa, sníh.
+Co se hýbe pořád, je v HTML: trvalá animace uvnitř SVG by každý snímek překreslila celé město.
 
 ## Dělej / nedělej
 

@@ -34,7 +34,18 @@
   </header>
 
   <main class="stage">
-    <svg id="city" role="img" aria-label="Síť jako město" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="snow s1" aria-hidden="true"></div>
+    <svg id="city" role="img" aria-label="Síť jako město" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <radialGradient id="np-glow"><stop offset="0" stop-color="#FFB648" stop-opacity="0.5"/><stop offset="1" stop-color="#FFB648" stop-opacity="0"/></radialGradient>
+        <radialGradient id="np-glow-orange"><stop offset="0" stop-color="#F47B2A" stop-opacity="0.45"/><stop offset="1" stop-color="#F47B2A" stop-opacity="0"/></radialGradient>
+        <radialGradient id="np-glow-red"><stop offset="0" stop-color="#F2555C" stop-opacity="0.8"/><stop offset="1" stop-color="#F2555C" stop-opacity="0"/></radialGradient>
+      </defs>
+    </svg>
+    <!-- Santa letí nad městem: v DOM je až za městem i jeho vrstvami se štítky. -->
+    <img class="santa" id="santa" src="/characters/santa-flight.svg" alt="" aria-hidden="true">
+    <div class="snow s2" aria-hidden="true"></div>
+    <div class="snow s3" aria-hidden="true"></div>
     <aside class="panel debug" id="debug" hidden></aside>
     <section class="banner" id="banner" aria-live="polite" hidden></section>
     <aside class="panel detail" id="detail" hidden></aside>
@@ -45,7 +56,25 @@
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
     </div>
-    <p class="hint" id="hint" hidden>Klikni na budovu. Výpadek a opravu vyvoláš v ladění.</p>
+    <div class="view-controls panel" role="toolbar" aria-label="Pohled na město">
+      <button type="button" class="btn icon-btn" id="rotate-left" aria-label="Otočit doleva (Q)" title="Otočit doleva (Q)">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v3h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" class="btn icon-btn" id="rotate-right" aria-label="Otočit doprava (E)" title="Otočit doprava (E)">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <span class="divider"></span>
+      <button type="button" class="btn icon-btn" id="zoom-in" aria-label="Přiblížit (+)" title="Přiblížit (+)">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+      <button type="button" class="btn icon-btn" id="zoom-out" aria-label="Oddálit (−)" title="Oddálit (−)">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+      <button type="button" class="btn icon-btn" id="fit" aria-label="Celé město (0)" title="Celé město (0)">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <p class="hint" id="hint" hidden>Klikni na budovu. Výpadek a opravu vyvoláš v ladění. Kolečkem přiblížíš, se Shiftem otočíš.</p>
     <p class="error" id="error" role="alert" hidden></p>
   </main>
 

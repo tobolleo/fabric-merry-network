@@ -5,7 +5,7 @@
 html, body { height: 100%; }
 body { display: flex; flex-direction: column; background: var(--np-bg), var(--np-night-0); overflow: hidden; }
 button { font: inherit; color: inherit; }
-button:focus-visible, .bld:focus-visible { outline: none; box-shadow: var(--np-focus-ring); }
+button:focus-visible, .bld:focus-visible { outline: none; }
 code { font-family: var(--np-font-mono); font-size: var(--np-text-12); line-height: var(--np-leading-12); color: var(--np-night-5); }
 .muted { color: var(--np-night-5); }
 .caption { font-size: var(--np-text-12); line-height: var(--np-leading-12); font-weight: 500; color: var(--np-night-5); }
@@ -33,6 +33,9 @@ code { font-family: var(--np-font-mono); font-size: var(--np-text-12); line-heig
   background: rgb(242 85 92 / 0.14); border: 1px solid rgb(242 85 92 / 0.7); font-size: var(--np-text-13); font-weight: 500; cursor: pointer;
 }
 .spacer { flex: 1; }
+#diagnose { border-color: rgb(255 182 72 / 0.55); color: var(--np-amber); }
+#diagnose:hover:not(:disabled) { background: rgb(255 182 72 / 0.12); }
+#diagnose:disabled { opacity: 1; cursor: progress; border-style: dashed; }
 .source { display: inline-flex; align-items: center; gap: 6px; font-size: var(--np-text-13); color: var(--np-night-6); }
 .source::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--np-night-5); }
 .source.live::before { background: var(--np-amber); }
@@ -57,16 +60,43 @@ code { font-family: var(--np-font-mono); font-size: var(--np-text-12); line-heig
 
 /* scéna */
 .stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
-.stage::before, .stage::after {
-  content: ""; position: absolute; inset: -420px 0 0; pointer-events: none; will-change: transform;
-  background-image: radial-gradient(1.5px 1.5px at 20px 30px, rgb(242 246 255 / 0.5), transparent),
-    radial-gradient(1px 1px at 140px 90px, rgb(242 246 255 / 0.4), transparent),
-    radial-gradient(1.5px 1.5px at 230px 210px, rgb(242 246 255 / 0.35), transparent),
-    radial-gradient(1px 1px at 80px 250px, rgb(242 246 255 / 0.45), transparent);
-  background-size: 300px 300px; animation: np-fall 30s linear infinite;
+/* Sníh ve třech vrstvách: zadní je za městem a nejpomalejší, dvě přední padají před ním. */
+.snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.snow::before {
+  content: ""; position: absolute; left: 0; right: 0; top: calc(-1 * var(--tile)); bottom: 0; will-change: transform;
+  background-size: var(--tile) var(--tile); animation: np-fall var(--fall) linear infinite;
 }
-.stage::after { background-size: 420px 420px; animation: np-fall-far 21s linear infinite; opacity: 0.7; }
-#city { position: absolute; inset: 0; width: 100%; height: 100%; }
+.s1 { --tile: 260px; --fall: 30s; opacity: 0.55; }
+.s1::before {
+  background-image: radial-gradient(circle at 30px 40px, #F2F6FF 1.2px, transparent 1.8px),
+    radial-gradient(circle at 150px 110px, #F2F6FF 1px, transparent 1.6px),
+    radial-gradient(circle at 220px 200px, #F2F6FF 1.3px, transparent 1.9px),
+    radial-gradient(circle at 90px 230px, #F2F6FF 1px, transparent 1.6px),
+    radial-gradient(circle at 200px 30px, #F2F6FF 1.1px, transparent 1.7px);
+}
+.s2 { --tile: 360px; --fall: 21s; opacity: 0.7; }
+.s2::before {
+  background-image: radial-gradient(circle at 60px 80px, #F2F6FF 1.8px, transparent 2.6px),
+    radial-gradient(circle at 250px 170px, #F2F6FF 1.6px, transparent 2.4px),
+    radial-gradient(circle at 140px 300px, #F2F6FF 2px, transparent 2.8px),
+    radial-gradient(circle at 320px 40px, #F2F6FF 1.5px, transparent 2.3px);
+}
+.s3 { --tile: 480px; --fall: 14s; opacity: 0.85; }
+.s3::before {
+  background-image: radial-gradient(circle at 100px 120px, #F2F6FF 2.4px, transparent 3.6px),
+    radial-gradient(circle at 380px 300px, #F2F6FF 2.8px, transparent 4px),
+    radial-gradient(circle at 230px 430px, #F2F6FF 2.2px, transparent 3.4px);
+}
+
+/* Santa letí nad městem, dokud není pravděpodobný zdroj incidentu. Při incidentu odletí. */
+.santa { position: absolute; left: 0; top: 0; width: 300px; pointer-events: none; display: none; will-change: transform; }
+.santa.flying { display: block; animation: np-fly 16s linear 1; }
+
+#city, .ground { position: absolute; inset: 0; width: 100%; height: 100%; }
+#city { cursor: grab; touch-action: none; }
+.ground { pointer-events: none; }
+#city.dragging { cursor: grabbing; }
+#city.instant *, #city.instant *::before { transition: none !important; }
 
 /* panely */
 .panel { background: var(--np-panel); backdrop-filter: blur(var(--np-panel-blur)); border: 1px solid var(--np-line); border-radius: var(--np-radius-lg); }
@@ -97,6 +127,8 @@ code { font-family: var(--np-font-mono); font-size: var(--np-text-12); line-heig
 .debug-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--np-text-13); line-height: var(--np-leading-13); }
 .debug .btn { height: 28px; padding: 0 8px; flex: none; }
 .stage:has(.debug:not([hidden])) .banner { left: 312px; }
+/* Když je lišta Ladění vidět, město se kreslí až vedle ní, aby ho nezakrývala. */
+.stage:has(.debug:not([hidden])) :is(#city, .ground) { left: 296px; width: auto; right: 0; }
 
 /* banner incidentu */
 .banner { position: absolute; top: 16px; left: 16px; z-index: 1; display: flex; flex-direction: column; gap: 8px; width: min(400px, calc(100% - 32px)); }
@@ -117,7 +149,7 @@ code { font-family: var(--np-font-mono); font-size: var(--np-text-12); line-heig
 .columns .row code { display: none; }
 
 /* detail */
-.detail { position: absolute; top: 16px; right: 16px; bottom: 16px; z-index: 1; width: min(340px, calc(100% - 32px)); height: fit-content; max-height: calc(100% - 32px); overflow: auto; }
+.detail { position: absolute; top: 16px; right: 16px; z-index: 1; width: min(340px, calc(100% - 32px)); max-height: calc(100% - 88px); overflow: auto; }
 .detail > * { padding: 12px 16px; border-bottom: 1px solid var(--np-line); }
 .detail > :last-child { border-bottom: 0; }
 .detail-head { display: flex; justify-content: space-between; gap: 8px; padding-top: 16px; border-bottom: 0; }
@@ -147,6 +179,9 @@ code { font-family: var(--np-font-mono); font-size: var(--np-text-12); line-heig
 .legend-panel li { display: flex; align-items: center; gap: 8px; }
 .legend-panel strong { width: 72px; flex: none; font-size: var(--np-text-13); font-weight: 500; }
 .legend-panel .muted { font-size: var(--np-text-12); }
+.view-controls { position: absolute; right: 16px; bottom: 16px; z-index: 1; display: flex; align-items: center; gap: 2px; padding: 4px; }
+.view-controls .divider { width: 1px; height: 20px; margin: 0 4px; background: var(--np-line); }
+
 .hint { position: absolute; left: 0; right: 0; bottom: 20px; margin: 0; text-align: center; font-size: var(--np-text-13); color: var(--np-night-6); pointer-events: none; }
 .error {
   position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%); margin: 0; padding: 8px 12px; border-radius: var(--np-radius-sm);
@@ -154,8 +189,11 @@ code { font-family: var(--np-font-mono); font-size: var(--np-text-12); line-heig
 }
 
 /* město */
-.slab-name { fill: var(--np-night-5); font-size: 13px; font-weight: 500; pointer-events: none; }
-.bld { cursor: pointer; outline: none; }
+.bld { cursor: pointer; outline: none; transition: opacity 0.45s ease, transform 0.45s ease; }
+.bld.pending, .tag.pending, .cable.pending { opacity: 0 !important; }
+.bld.pending { transform: translateY(16px); }
+.cable { transition: opacity 0.45s ease; }
+
 .bld .v { opacity: 0; transition: opacity var(--np-cascade-fade) ease var(--delay, 0ms); }
 .bld[data-state="up"] .v-up, .bld[data-state="degraded"] .v-up, .bld[data-state="down"] .v-down,
 .bld[data-state="impacted"] .v-impacted, .bld[data-state="unknown"] .v-unknown { opacity: 1; }
@@ -163,18 +201,59 @@ code { font-family: var(--np-font-mono); font-size: var(--np-text-12); line-heig
 .halo { fill: var(--np-amber); opacity: 0.22; }
 .bld[data-state="degraded"] .win, .bld[data-state="degraded"] .lt, .bld[data-state="degraded"] .halo, .bld[data-state="degraded"] .star { fill: var(--np-orange); }
 .bld[data-state="degraded"] .v-up .win { animation: np-fade 3.2s ease-in-out infinite; }
-.v-up .win { animation: np-br 5.5s ease-in-out infinite; }
-.lt { animation: np-tw 3s ease-in-out infinite; }
-.tw2 { animation-duration: 3.9s; animation-delay: -1.3s; }
-.tw3 { animation-duration: 4.7s; animation-delay: -2.2s; }
+
+
 .beacon { opacity: 0; transition: opacity var(--np-cascade-fade) ease var(--delay, 0ms); fill: var(--np-red); }
 .bld[data-state="down"] .beacon { opacity: 1; }
-.bang { display: none; fill: var(--np-amber); font-family: Geist, sans-serif; font-size: 22px; font-weight: 700; text-anchor: middle; }
-.bld.suspect .bang { display: block; }
-.halo-red { opacity: 0.3; animation: np-pulse 1.6s ease-in-out infinite; }
+.halo-red { fill: url(#np-glow-red); }
+/* Maják pulzuje jen u výpadku: každá animace uvnitř SVG překresluje celé město. */
+.bld[data-state="down"] .halo-red { animation: np-pulse 1.6s ease-in-out infinite; }
+
 .ring { fill: rgb(255 182 72 / 0.08); stroke: var(--np-amber); stroke-width: 1.5; opacity: 0; }
 .bld.selected .ring, .bld:focus-visible .ring { opacity: 1; }
 .hit { fill: transparent; pointer-events: all; }
+
+/* HTML vrstva nad městem: pulsy v kabelech a postavy. Má stejnou matici jako kamera v SVG. */
+.overlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.overlay.turning .pulse, .overlay.turning .glow { display: none; }
+.overlay.instant * { transition: none !important; }
+/* Záře budov: v HTML vrstvě, takže dýchání neskládá znovu celé SVG. */
+.glow { position: absolute; left: -66px; top: -44px; width: 132px; height: 88px; opacity: 0; transition: opacity var(--np-cascade-fade) ease var(--delay, 0ms); }
+.glow.tall { left: -60px; top: -90px; width: 120px; height: 180px; }
+.glow > div {
+  width: 100%; height: 100%; border-radius: 50%; will-change: opacity;
+  background: radial-gradient(closest-side, rgb(255 182 72 / 0.42), rgb(255 182 72 / 0.14) 55%, transparent);
+  animation: np-glow 6s ease-in-out infinite;
+}
+.glow[data-state="up"], .glow[data-state="degraded"] { opacity: 1; }
+.glow[data-state="degraded"] > div { background: radial-gradient(closest-side, rgb(244 123 42 / 0.4), rgb(244 123 42 / 0.12) 55%, transparent); }
+.pulse {
+  position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; opacity: 0; will-change: transform, opacity;
+  background: radial-gradient(circle, #FFF1D6 0 2px, rgb(255 182 72 / 0.75) 3px, rgb(255 182 72 / 0.25) 5px, transparent 8px);
+}
+.pulse.deg { background: radial-gradient(circle, #FFD9BF 0 2px, rgb(244 123 42 / 0.75) 3px, rgb(244 123 42 / 0.25) 5px, transparent 8px); }
+.pulse.off { display: none; }
+.actor { position: absolute; left: 0; top: 0; will-change: transform; }
+.actor .sprite { position: absolute; display: block; }
+
+/* řetěz Krampuse, záblesky */
+.chain { pointer-events: none; }
+.chain polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.chain-back { stroke: var(--np-night-1); stroke-width: 4.4; }
+/* Články se po objevení třikrát posunou k zasaženým a zůstanou stát: reakce, ne smyčka. */
+.chain-links { stroke: var(--np-night-6); stroke-width: 2.4; stroke-dasharray: 4.5 3; animation: np-chain 1.2s linear 3; }
+.chain.enter { animation: np-appear 0.45s ease both; animation-delay: calc(var(--i, 0) * 150ms + 300ms); }
+.shackle { fill: none; stroke: var(--np-night-6); stroke-width: 1.6; stroke-dasharray: 5 4; animation: np-chain 1.2s linear 3; }
+.shackle.enter { animation: np-chain 1.2s linear 3, np-appear 0.45s ease 0.6s both; }
+.ripple { fill: none; stroke-width: 2.5; transform-box: fill-box; transform-origin: center; pointer-events: none; }
+.ripple.fault { stroke: var(--np-red); }
+.ripple.relight { stroke: var(--np-amber); }
+
+.guide-bubble {
+  position: absolute; left: 0; top: 0; padding: 4px 12px; border-radius: var(--np-radius-sm); white-space: nowrap;
+  background: rgb(15 22 38 / 0.92); border: 1px solid var(--np-amber); font-size: 13px; line-height: 20px; font-weight: 500;
+}
 
 .cable polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .cable .dark { stroke: #415070; }
@@ -182,34 +261,69 @@ code { font-family: var(--np-font-mono); font-size: var(--np-text-12); line-heig
 .cable .core, .cable .glow { stroke: var(--np-amber); }
 .cable .glow { opacity: 0.16; }
 .cable.deg .core, .cable.deg .glow { stroke: var(--np-orange); }
+/* Vazba, kterou diagnostika právě zjistila, se natáhne od prověřeného zařízení k rodiči. */
+.cable.enter polyline { stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: np-draw 0.9s ease-out forwards; }
 .cable .c-lit { opacity: 0; transition: opacity var(--np-cascade-fade) ease var(--delay, 0ms); }
 .cable.on .c-lit { opacity: 1; }
 
-.label { opacity: 0; transition: opacity 0.15s ease; pointer-events: none; }
-.label.show, .label.hover { opacity: 1; }
-.label rect { fill: var(--np-night-1); fill-opacity: 0.9; stroke: #876637; }
-.label text { fill: var(--np-night-7); font-size: 12px; font-weight: 500; }
-.label .icon { color: var(--np-amber); }
-.label[data-state="degraded"] rect { stroke: #84502E; }
-.label[data-state="degraded"] .icon { color: var(--np-orange); }
-.label[data-state="down"] rect { fill: var(--np-red); fill-opacity: 1; stroke: none; }
-.label[data-state="down"] text { fill: var(--np-night-0); font-weight: 600; }
-.label[data-state="down"] .icon { color: var(--np-night-0); }
-.label[data-state="impacted"] rect { stroke: var(--np-night-4); stroke-dasharray: 3 2; }
-.label[data-state="impacted"] .icon { color: var(--np-impacted); }
-.label[data-state="unknown"] rect { stroke: var(--np-unknown); stroke-dasharray: 1 2; }
-.label[data-state="unknown"] .icon { color: var(--np-unknown); }
+/* Štítky budov: HTML nad postavami, v pixelech obrazovky, takže jsou ostré a při zoomu stejně velké.
+   Tenká nožička ukazuje na budovu. */
+.tags { position: absolute; inset: 0; }
+.tag { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.15s ease; }
+.tag.show, .tag.hover { opacity: 1; }
+.tag .chip {
+  --edge: #876637;
+  position: absolute; left: 0; bottom: 8px; transform: translateX(-50%); width: max-content;
+  display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 7px; border-radius: var(--np-radius-sm);
+  background: rgb(15 22 38 / 0.9); border: 1px solid var(--edge); backdrop-filter: blur(6px);
+  font-size: var(--np-text-12); line-height: 16px; font-weight: 500; color: var(--np-night-7); white-space: nowrap;
+}
+.tag .chip::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 1px; height: 8px; background: var(--edge); }
+.tag .ic { color: var(--np-amber); }
+/* Podezřelý zdroj z diagnostiky: vykřičník v jantarovém kolečku před ikonou stavu. */
+.tag .bang { display: none; }
+.tag.suspect .bang {
+  display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--np-amber); color: var(--np-night-0); font-size: 12px; line-height: 1; font-weight: 700;
+}
+.tag[data-state="degraded"] .chip { --edge: #84502E; }
+.tag[data-state="degraded"] .ic { color: var(--np-orange); }
+.tag[data-state="down"] .chip { --edge: var(--np-red); background: var(--np-red); color: var(--np-night-0); font-weight: 600; }
+.tag[data-state="down"] .ic { color: var(--np-night-0); }
+.tag[data-state="impacted"] .chip { --edge: var(--np-night-4); border-style: dashed; }
+.tag[data-state="impacted"] .ic { color: var(--np-impacted); }
+.tag[data-state="unknown"] .chip { --edge: var(--np-unknown); border-style: dotted; background: rgb(15 22 38 / 0.6); }
+.tag[data-state="unknown"] .ic { color: var(--np-unknown); }
+
+/* 3D cedule okrsků: nápis leží v rovině desky, lampička svítí barvou nejhoršího stavu v okrsku. */
+.sign { pointer-events: none; }
+.sign-text {
+  fill: var(--np-snow); font-size: 12px; font-weight: 600; letter-spacing: 0.06em;
+}
+.sign-lamp { fill: var(--np-amber); }
+.sign-halo { fill: url(#np-glow); }
+.sign[data-state="degraded"] .sign-lamp { fill: var(--np-orange); }
+.sign[data-state="degraded"] .sign-halo { fill: url(#np-glow-orange); }
+.sign[data-state="impacted"] .sign-lamp { fill: var(--np-impacted); }
+.sign[data-state="unknown"] .sign-lamp { fill: var(--np-unknown); }
+.sign[data-state="down"] .sign-lamp { fill: var(--np-red); }
+.sign[data-state="down"] .sign-halo { fill: url(#np-glow-red); }
+.sign[data-state="impacted"] .sign-halo, .sign[data-state="unknown"] .sign-halo { display: none; }
 
 @keyframes np-fade { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
-@keyframes np-pulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.1; } }
-@keyframes np-tw { 0%, 100% { opacity: 1; } 50% { opacity: 0.38; } }
-@keyframes np-br { 0%, 100% { opacity: 1; } 50% { opacity: 0.68; } }
+@keyframes np-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+@keyframes np-glow { 0%, 100% { opacity: 1; } 35% { opacity: 0.62; } 52% { opacity: 0.85; } 70% { opacity: 0.55; } }
+@keyframes np-chain { to { stroke-dashoffset: -15; } }
+@keyframes np-draw { to { stroke-dashoffset: 0; } }
+@keyframes np-appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes np-fly { from { transform: translate(-320px, 22vh); } to { transform: translate(110vw, 2vh); } }
 /* Posun o celou dlaždici vypadá jako nekonečný pád a běží jen na kompozitoru, bez překreslování. */
-@keyframes np-fall { to { transform: translateY(300px); } }
-@keyframes np-fall-far { to { transform: translateY(420px); } }
+@keyframes np-fall { to { transform: translateY(var(--tile)); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .bld .v, .beacon, .cable .c-lit { transition: none; }
-  .win, .lt, .halo-red, .v-up .win, .bld[data-state="degraded"] .v-up .win { animation: none; }
-  .stage::before, .stage::after { animation: none; display: none; }
+  .bld, .bld .v, .beacon, .cable, .cable .c-lit { transition: none; }
+  .halo-red, .bld[data-state="degraded"] .v-up .win, .glow > div, .chain-links, .shackle, .chain.enter, .cable.enter polyline { animation: none; }
+  .cable.enter polyline { stroke-dashoffset: 0; }
+  .glow { transition: none; }
+  .snow, .santa { display: none; }
 }

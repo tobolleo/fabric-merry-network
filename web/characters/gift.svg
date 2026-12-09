@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -8 44 52" width="44" height="52" role="img" aria-label="Dárek">
+<style>
+@keyframes ch-wave { 0%, 100% { transform: rotate(4deg) } 50% { transform: rotate(-16deg) } }
+@keyframes ch-breathe { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-2px) } }
+@keyframes ch-nod { 0%, 100% { transform: rotate(-1.5deg) } 50% { transform: rotate(1.5deg) } }
+@keyframes ch-blink { 0%, 90%, 100% { transform: scaleY(1) } 95% { transform: scaleY(0.1) } }
+@keyframes ch-sway { 0%, 100% { transform: rotate(-2.2deg) } 50% { transform: rotate(2.2deg) } }
+@keyframes ch-headsway { 0%, 100% { transform: rotate(3deg) } 50% { transform: rotate(-3deg) } }
+@keyframes ch-tongue { 0%, 100% { transform: rotate(-9deg) } 50% { transform: rotate(11deg) } }
+@keyframes ch-tail { 0%, 100% { transform: rotate(-10deg) } 50% { transform: rotate(14deg) } }
+@keyframes ch-arm { 0%, 100% { transform: rotate(3deg) } 50% { transform: rotate(-5deg) } }
+@keyframes ch-rattle { 0%, 100% { transform: rotate(-3deg) } 50% { transform: rotate(4deg) } }
+@keyframes ch-eyes { 0%, 100% { opacity: 1 } 50% { opacity: .55 } }
+@keyframes ch-legA { 0%, 100% { transform: rotate(24deg) } 50% { transform: rotate(-24deg) } }
+@keyframes ch-legB { 0%, 100% { transform: rotate(-24deg) } 50% { transform: rotate(24deg) } }
+@keyframes ch-bob { 0%, 50%, 100% { transform: translateY(0) } 25%, 75% { transform: translateY(-3px) } }
+@keyframes ch-lantern { 0%, 100% { transform: rotate(-9deg) } 50% { transform: rotate(9deg) } }
+@keyframes ch-flicker { 0%, 100% { opacity: 1 } 40% { opacity: .7 } 70% { opacity: .9 } }
+@keyframes ch-hammer { 0%, 100% { transform: rotate(-42deg) } 45%, 58% { transform: rotate(26deg) } }
+@keyframes ch-jump { 0%, 55%, 100% { transform: translateY(0) } 28% { transform: translateY(-20px) } }
+@keyframes ch-cheerL { 0%, 100% { transform: rotate(8deg) } 50% { transform: rotate(-10deg) } }
+@keyframes ch-cheerR { 0%, 100% { transform: rotate(-8deg) } 50% { transform: rotate(10deg) } }
+@keyframes ch-gallopA { 0%, 100% { transform: rotate(32deg) } 50% { transform: rotate(-30deg) } }
+@keyframes ch-gallopB { 0%, 100% { transform: rotate(-30deg) } 50% { transform: rotate(32deg) } }
+@keyframes ch-headbob { 0%, 100% { transform: rotate(-3deg) } 50% { transform: rotate(4deg) } }
+@keyframes ch-fly { 0%, 100% { transform: translateY(0) rotate(-1.5deg) } 50% { transform: translateY(-7px) rotate(1deg) } }
+@keyframes ch-drop { 0% { transform: translateY(-120px); opacity: 0 } 10% { opacity: 1 } 38% { transform: translateY(0) } 46% { transform: translateY(-12px) } 54%, 100% { transform: translateY(0); opacity: 1 } }
+@keyframes ch-arrive { 0% { transform: translateY(-170px) } 16% { transform: translateY(0) scale(1.07, .9) } 24% { transform: translateY(0) scale(.97, 1.04) } 32%, 100% { transform: translateY(0) scale(1, 1) } }
+@keyframes ch-chain { from { stroke-dashoffset: 0 } to { stroke-dashoffset: -32 } }
+@keyframes ch-wind { from { transform: translateX(0) } to { transform: translateX(-80px) } }
+@keyframes ch-trail { 0%, 100% { opacity: .9 } 50% { opacity: .25 } }
+.ch-wave { animation: ch-wave 1.6s ease-in-out infinite }
+.ch-breathe { animation: ch-breathe 3.4s ease-in-out infinite }
+.ch-nod { animation: ch-nod 4.2s ease-in-out infinite }
+.ch-blink { animation: ch-blink 4.6s linear infinite }
+.ch-sway { animation: ch-sway 3.6s ease-in-out infinite }
+.ch-headsway { animation: ch-headsway 3.6s ease-in-out infinite }
+.ch-tongue { animation: ch-tongue 1.1s ease-in-out infinite }
+.ch-tail { animation: ch-tail 1.9s ease-in-out infinite }
+.ch-arm { animation: ch-arm 3.6s ease-in-out infinite }
+.ch-rattle { animation: ch-rattle 1.3s ease-in-out infinite }
+.ch-eyes { animation: ch-eyes 1.8s ease-in-out infinite }
+.ch-legA { animation: ch-legA .7s ease-in-out infinite }
+.ch-legB { animation: ch-legB .7s ease-in-out infinite }
+.ch-bob { animation: ch-bob .7s ease-in-out infinite }
+.ch-bob2 { animation: ch-breathe .8s ease-in-out infinite }
+.ch-lantern { animation: ch-lantern 1.4s ease-in-out infinite }
+.ch-scarf { animation: ch-lantern 1.8s ease-in-out infinite }
+.ch-flicker { animation: ch-flicker 2.3s ease-in-out infinite }
+.ch-hammer { animation: ch-hammer .8s ease-in-out infinite }
+.ch-jump { animation: ch-jump 1.1s ease-out infinite }
+.ch-cheerL { animation: ch-cheerL .55s ease-in-out infinite }
+.ch-cheerR { animation: ch-cheerR .55s ease-in-out infinite }
+.ch-gallopA { animation: ch-gallopA .56s ease-in-out infinite }
+.ch-gallopB { animation: ch-gallopB .56s ease-in-out infinite }
+.ch-headbob { animation: ch-headbob .56s ease-in-out infinite }
+.ch-reins { animation: ch-arm .56s ease-in-out infinite }
+.ch-fly { animation: ch-fly 2.8s ease-in-out infinite }
+.ch-drop { animation: ch-drop 3.6s ease-in infinite }
+.ch-arrive { animation: ch-arrive 5s cubic-bezier(.5, 0, .9, .6) infinite; transform-box: fill-box; transform-origin: 50% 100% }
+.ch-chain { animation: ch-chain 1.2s linear infinite }
+.ch-trail { animation: ch-trail 1.4s ease-in-out infinite }
+.ch-t2 { animation-delay: -.5s }
+.ch-t3 { animation-delay: -.9s }
+.ch-wind { animation: ch-wind .9s linear infinite }
+.ch-wind2 { animation: ch-wind 2.2s linear infinite }
+@media (prefers-reduced-motion: reduce) {
+  [class^="ch-"], [class*=" ch-"] { animation: none }
+}
+</style>
+<defs><radialGradient id="ch-glow-FFB648"><stop offset="0" style="stop-color:#FFB648;stop-opacity:1"></stop><stop offset="0.45" style="stop-color:#FFB648;stop-opacity:0.35"></stop><stop offset="1" style="stop-color:#FFB648;stop-opacity:0"></stop></radialGradient><radialGradient id="ch-glow-F47B2A"><stop offset="0" style="stop-color:#F47B2A;stop-opacity:1"></stop><stop offset="0.45" style="stop-color:#F47B2A;stop-opacity:0.35"></stop><stop offset="1" style="stop-color:#F47B2A;stop-opacity:0"></stop></radialGradient><radialGradient id="ch-glow-F2555C"><stop offset="0" style="stop-color:#F2555C;stop-opacity:1"></stop><stop offset="0.45" style="stop-color:#F2555C;stop-opacity:0.35"></stop><stop offset="1" style="stop-color:#F2555C;stop-opacity:0"></stop></radialGradient></defs>
+<polygon points="4,16 40,16 40,44 4,44" fill="#7483A4"></polygon><polygon points="24,16 40,16 40,44 24,44" fill="#4C5C7E"></polygon><polygon points="1,8 43,8 43,18 1,18" fill="#F2F6FF"></polygon><polygon points="24,8 43,8 43,18 24,18" fill="#C6CEE0"></polygon><polygon points="18,8 26,8 26,44 18,44" fill="#FFB648"></polygon><path d="M22 8 Q 8 -6 6 6 Q 12 10 22 8 Q 36 -6 38 6 Q 32 10 22 8" fill="#FAD091"></path>
+</svg>

@@ -48,7 +48,8 @@ tar -czf - \
   --exclude .git --exclude .grok --exclude node_modules --exclude handoff \
   . | ssh root@195.63.225.33 'mkdir -p /opt/northpole/.grok && tar -C /opt/northpole -xzf -'
 scp .grok/config.toml root@195.63.225.33:/opt/northpole/.grok/config.toml
-ssh root@195.63.225.33 'cd /opt/northpole && docker compose up -d --build'
+scp .env root@195.63.225.33:/opt/northpole/.env
+ssh root@195.63.225.33 'chmod 600 /opt/northpole/.env && cd /opt/northpole && docker compose up -d --build'
 ```
 
 On the server:

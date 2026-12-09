@@ -32,6 +32,6 @@ Kdyby sledování vazby už mělo, zdroj se z nich přečte a diagnostika nemá 
 
 Spadne Nová radnice. Nejdřív zhasne jen ona. Pak zhasne kancelář pod ní. Dílna zůstane, protože ji drží Pošta. Pořád není na mapě čára a pořád tam není řečeno, co je zdroj.
 
-Až diagnostika projde zařízení a vazby vypíše, řekne: pravděpodobný zdroj je Nová radnice, kancelář je následek, dílna běží dál.
+Až diagnostika projde zařízení a vazby vypíše, označí Novou radnici vykřičníkem. Kancelář je následek, dílna běží dál.
 
-Diagnostika, která vazby vypisuje, ještě není postavená. Sledování a worker ano.
+Tlačítko Diagnostika pošle `POST /api/diagnosis`. Agent na serveru, s klíčem `GROK_KEY`, si bere vazby po jednom zařízení. Stránka je mezitím čte z `GET /api/diagnosis` a dokresluje. Na konci jsou v `suspects` jen zdroje, na mapě s vykřičníkem.

@@ -1,10 +1,12 @@
-import { watch } from "node:fs";
+import { readFileSync, watch } from "node:fs";
 import { readFile } from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
 import { apiError, handleApi, propagateEffective } from "./api.js";
+
+loadEnv();
 
 const port = Number(process.env.PORT ?? 8000);
 const propagateMs = 1000;
@@ -117,3 +119,17 @@ setInterval(() => {
 server.listen(port, "0.0.0.0", () => {
   console.log(`listening on ${port}`);
 });
+
+function loadEnv() {
+  let text = "";
+  try {
+    text = readFileSync(new URL("./.env", import.meta.url), "utf8");
+  } catch {
+    return;
+  }
+  for (const line of text.split("\n")) {
+    const match = line.match(/^([A-Z0-9_]+)=(.*)$/);
+    if (!match || process.env[match[1]]) continue;
+    process.env[match[1]] = match[2].trim();
+  }
+}

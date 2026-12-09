@@ -232,6 +232,35 @@
         }
       }
     },
+    "/api/diagnosis": {
+      "post": {
+        "tags": ["devices"],
+        "operationId": "startDiagnosis",
+        "summary": "Spustit diagnostiku",
+        "description": "Agent si začne po jednom zařízení brát vazby. Běh se nedočkává. Stav čte GET.",
+        "responses": {
+          "202": {
+            "description": "Běh začal",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Diagnosis" } }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["devices"],
+        "operationId": "readDiagnosis",
+        "summary": "Zjištěné vazby a suspecti",
+        "responses": {
+          "200": {
+            "description": "Aktuální běh",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Diagnosis" } }
+            }
+          }
+        }
+      }
+    },
     "/api/topology": {
       "get": {
         "tags": ["devices"],
@@ -329,6 +358,23 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/Device" }
           }
+        }
+      },
+      "Diagnosis": {
+        "type": "object",
+        "required": ["status", "links", "suspects"],
+        "properties": {
+          "id": { "type": "string", "nullable": true },
+          "status": { "type": "string", "enum": ["idle", "running", "done", "error"] },
+          "links": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Dependency" }
+          },
+          "suspects": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Id" }
+          },
+          "error": { "type": "string", "nullable": true }
         }
       },
       "Summary": {

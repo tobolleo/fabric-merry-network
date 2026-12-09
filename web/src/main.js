@@ -54,8 +54,18 @@ function select(id) {
 async function refresh() {
   try {
     const topology = await data.loadTopology();
-    ui.snapshot = topology.summary ? topology : evaluate(topology);
-    ui.error = null;
+    const snapshot = topology.summary ? topology : evaluate(topology);
+    if (data.source === "api") {
+      const diagnosis = await data.loadDiagnosis();
+      const suspects = new Set(diagnosis.suspects ?? []);
+      snapshot.dependencies = diagnosis.links ?? [];
+      snapshot.suspects = diagnosis.suspects ?? [];
+      snapshot.devices = snapshot.devices.map((device) => ({ ...device, marked: suspects.has(device.id) }));
+      ui.diagnosis = diagnosis;
+      if (diagnosis.error) ui.error = diagnosis.error;
+    }
+    ui.snapshot = snapshot;
+    if (!ui.diagnosis?.error) ui.error = null;
   } catch (error) {
     ui.error = error.message;
   }
@@ -82,6 +92,10 @@ function renderHeader(s) {
   const n = (s.incidents ?? []).length;
   $("incident-btn").hidden = n === 0;
   $("incident-btn").innerHTML = `${icon("down")}${plural(n, "incident", "incidenty", "incidentů")}`;
+  const diagnose = $("diagnose");
+  diagnose.hidden = data.source !== "api";
+  diagnose.disabled = ui.diagnosis?.status === "running" || ui.busy;
+  diagnose.textContent = ui.diagnosis?.status === "running" ? "Diagnostika…" : "Diagnostika";
   const live = data.source === "api";
   $("source").className = `source ${ui.error ? "offline" : live ? "live" : "mock"}`;
   $("source").textContent = ui.error ? "Bez spojení" : live ? "Živě" : "Mock data";
@@ -140,6 +154,7 @@ function renderBanner(s) {
 
 function deviceNote(d, s) {
   if (d.isRootCause) return "pravděpodobný zdroj incidentu";
+  if (d.marked) return "podezřelý zdroj";
   if (d.suspect) return "podezřelé, zařízení nad ním není vidět";
   if (d.effective === "impacted") {
     if (!d.blamedRoots?.length) return "nedostupné";
@@ -246,6 +261,7 @@ $("incident-btn").onclick = () => {
   ui.selected = null;
   render();
 };
+$("diagnose").onclick = () => act(() => data.startDiagnosis());
 $("reset").onclick = () => act(() => data.reset());
 
 await refresh();

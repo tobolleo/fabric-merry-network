@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { clearDiagnosis, readDiagnosis, startDiagnosis } from "./diagnosis.js";
 
 const require = createRequire(import.meta.url);
 const swaggerDir = path.dirname(require.resolve("swagger-ui-dist/package.json"));
@@ -504,6 +505,16 @@ export async function handleApi(request, response, pool, url) {
     return true;
   }
 
+  if (request.method === "POST" && url.pathname === "/api/diagnosis") {
+    sendJson(response, 202, startDiagnosis(pool));
+    return true;
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/diagnosis") {
+    sendJson(response, 200, readDiagnosis());
+    return true;
+  }
+
   if (request.method === "GET" && url.pathname === "/api/topology") {
     sendJson(response, 200, presentTopology(await loadTopology(pool), false));
     return true;
@@ -547,6 +558,7 @@ export async function handleApi(request, response, pool, url) {
          SET observed = 'up', effective = 'up', observed_at = now(), source = 'reset', message = NULL`,
       );
     });
+    clearDiagnosis();
     sendJson(response, 200, presentTopology(await loadTopology(pool), false));
     return true;
   }

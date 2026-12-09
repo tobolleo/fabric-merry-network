@@ -36,6 +36,14 @@ export async function report(deviceId, observed) {
   device.observedAt = new Date().toISOString();
 }
 
+export function startDiagnosis() {
+  return getJson("/api/diagnosis", { method: "POST" });
+}
+
+export function loadDiagnosis() {
+  return getJson("/api/diagnosis");
+}
+
 export async function reset() {
   if (source === "api") {
     await getJson("/api/simulator/reset", { method: "POST" });

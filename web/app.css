@@ -159,6 +159,8 @@ code { font-family: var(--np-font-mono); font-size: var(--np-text-12); line-heig
 .tw3 { animation-duration: 4.7s; animation-delay: -2.2s; }
 .beacon { opacity: 0; transition: opacity var(--np-cascade-fade) ease var(--delay, 0ms); fill: var(--np-red); }
 .bld[data-state="down"] .beacon { opacity: 1; }
+.bang { display: none; fill: var(--np-amber); font-family: Geist, sans-serif; font-size: 22px; font-weight: 700; text-anchor: middle; }
+.bld.suspect .bang { display: block; }
 .halo-red { opacity: 0.3; animation: np-pulse 1.6s ease-in-out infinite; }
 .ring { fill: rgb(255 182 72 / 0.08); stroke: var(--np-amber); stroke-width: 1.5; opacity: 0; }
 .bld.selected .ring, .bld:focus-visible .ring { opacity: 1; }

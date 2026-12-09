@@ -1,4 +1,5 @@
 .git
+.env
 .grok/*
 !.grok/config.toml
 **/node_modules

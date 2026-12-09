@@ -247,7 +247,8 @@ export function createCity(svg, map, spec, { onPick }) {
         `<ellipse class="ring" cx="${gx}" cy="${gy}" rx="${r * Math.SQRT2 * C30 * S}" ry="${r * Math.SQRT2 * 0.5 * S}"/>` +
           VARIANTS.map((v) => `<g class="v v-${v}">${drawBuilding(spec, kind, at, v)}</g>`).join("") +
           `<g class="beacon"><circle class="halo-red" cx="${bx}" cy="${by}" r="9"/><circle cx="${bx}" cy="${by}" r="3.2"/></g>` +
-          `<ellipse class="hit" cx="${gx}" cy="${(gy + ay) / 2}" rx="${1.2 * S}" ry="${(gy - ay) / 2 + 0.6 * S}"/>`,
+          `<ellipse class="hit" cx="${gx}" cy="${(gy + ay) / 2}" rx="${1.2 * S}" ry="${(gy - ay) / 2 + 0.6 * S}"/>` +
+          `<text class="bang" x="${(bx + 14).toFixed(1)}" y="${(by + 4).toFixed(1)}">!</text>`,
       );
       const pick = () => onPick(device.id);
       group.addEventListener("click", pick);
@@ -307,6 +308,7 @@ export function createCity(svg, map, spec, { onPick }) {
       node.group.dataset.state = device.effective;
       node.group.style.setProperty("--delay", delays.get(device.id));
       node.group.classList.toggle("selected", device.id === selectedId);
+      node.group.classList.toggle("suspect", (snapshot.suspects ?? []).includes(device.id));
       node.group.setAttribute("aria-label", `${device.nickname}, ${device.effective}`);
       if (node.label.dataset.state !== device.effective || node.label.dataset.name !== device.nickname) {
         renderLabel(node.label, device);

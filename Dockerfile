@@ -7,7 +7,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
-COPY server.js api.js openapi.json ./
+COPY server.js api.js diagnosis.js openapi.json ./
 COPY web ./web
 COPY .grok/config.toml .grok/config.toml
 

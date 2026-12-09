@@ -68,7 +68,9 @@ Závislosti zůstávají v tabulce `dependencies`, mezi zařízeními. Sledován
 
 `POST /api/events` s `{ deviceId, observed }` je jediný zápis vlastního stavu. `observed` je jen `up` nebo `down`. Rozbít pošle `down`, opravit `up`. Zapíše se jen řádek toho zařízení a hned jeho `effective`. Ostatní `observed` se nemění. Worker, který zná vazby, pak každou sekundu posune `effective` sousedů o jeden skok podle uloženého stavu rodičů. Skupina drží, když je aspoň jeden rodič `effective = up`. `POST /api/simulator/reset` nastaví všem `observed` i `effective` na `up`.
 
-Veřejná odpověď má `summary` součtů. Nemá vazby, `depth`, `isRootCause` ani incidenty. Ty patří až diagnostice, která na mapě zatím není. Admin čtení vazby dál vrací.
+Veřejná odpověď má `summary` součtů. Nemá vazby, `depth`, `isRootCause` ani incidenty. Admin čtení vazby dál vrací.
+
+`POST /api/diagnosis` spustí diagnostiku. Agent si po jednom zařízení bere rodiče a každý nález je hned v `GET /api/diagnosis`. Až skončí, `suspects` jsou zařízení se stavem `down`, jejichž zjištěné skupiny rodičů pořád drží. Mapa je označí vykřičníkem. `impacted` tam nepatří.
 
 Nové zařízení se na mapě objeví jen tehdy, když zbývá volná budova. Obsazené id zařízení nebo obsazená budova vrací `409`. Nejvýše 200 zařízení. Dokumentace API je na `GET /api/docs`.
 

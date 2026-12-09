@@ -1,6 +1,12 @@
 # Kontrakt
 
-Dohodnuto 2026-12-09. Engine diagnostiku ještě nepočítá a statická mapa v repu není. Seznam zařízení, vazbu na budovu a závislosti vrací API v `server.js`. Těchto pravidel se má držet implementace.
+Dohodnuto 2026-12-09. `effective` se počítá při čtení z vlastního stavu a z rodičů. Incidenty se neukládají a statická mapa v repu není. Těchto pravidel se má držet implementace.
+
+Vlastní stav je teď jen `up` nebo `down`. `degraded` a `unknown` se nepoužívají a `POST /api/events` je odmítne. `impacted` zůstává: to je dopočítaný stav dítěte, ne vlastní hlášení.
+
+Frontend kreslí podle `effective`. Veřejné čtení (`GET /api/devices`, `GET /api/devices/:id`, `GET /api/topology`, odpověď `POST /api/events`) pole `observed` neobsahuje. `effective` je `up`, `down` (zdroj) nebo `impacted` (dítě, kterému už nezbyl živý rodič). Počítá se při čtení, do `observations` se nezapisuje.
+
+Admin čtení, které mapa nepoužívá, vrací oba stavy: `GET /api/admin/devices`, `GET /api/admin/devices/:id`, `GET /api/admin/topology`. Přihlášení na něm není.
 
 Kde se to liší od `kickoff.md` sekce 4: kickoff u `observed = down` a požadavku `unknown` pořád nastaví `isRootCause` a štítek „nejisté“. Tady takové zařízení zdroj není.
 
@@ -59,6 +65,10 @@ Závislosti zůstávají v tabulce `dependencies`, mezi zařízeními. Čára na
 `GET /api/devices` vrátí seznam. Každé zařízení nese `buildingId`, pozorovaný stav a své závislosti na rodiče. `GET /api/devices/:id` vrátí jedno. `GET /api/topology` vrátí totéž plus plochý seznam všech závislostí. Frontend podle `buildingId` zařízení posadí na budovu a podle stavu ho vykreslí.
 
 `POST /api/devices` zařízení přidá, založí vazbu na volnou budovu a nastaví pozorovaný stav `up`. `DELETE /api/devices/:id` smaže zařízení včetně vazby, závislostí a pozorování. `PATCH /api/devices/:id` mění `name`, `nickname`, `type`, `segment` nebo `buildingId`. Id a pozorovaný stav se tudy nemění.
+
+`POST /api/events` s `{ deviceId, observed }` je jediný zápis vlastního stavu. `observed` je jen `up` nebo `down`. Rozbít pošle `down`, opravit `up`. Zapíše se jen řádek v `observations`. Ostatní zařízení v databázi zůstávají, jak byla. `POST /api/simulator/reset` nastaví všem vlastní stav `up`.
+
+Veřejná topologie přidává `depth`, `isRootCause`, `blamedRoots`, `summary` a `incidents`, ať město umí zhasnout a ukázat incident. Incidenty se neukládají, vzniknou při čtení. `observed` v té odpovědi není.
 
 Nové zařízení se na mapě objeví jen tehdy, když zbývá volná budova. Obsazené id zařízení nebo obsazená budova vrací `409`. Nejvýše 200 zařízení. Dokumentace API je na `GET /api/docs`.
 

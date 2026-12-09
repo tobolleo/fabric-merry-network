@@ -46,7 +46,8 @@ From a checkout of this repo, on a machine whose public key is attached:
 ```bash
 tar -czf - \
   --exclude .git --exclude .grok --exclude node_modules --exclude handoff \
-  . | ssh root@195.63.225.33 'mkdir -p /opt/northpole && tar -C /opt/northpole -xzf -'
+  . | ssh root@195.63.225.33 'mkdir -p /opt/northpole/.grok && tar -C /opt/northpole -xzf -'
+scp .grok/config.toml root@195.63.225.33:/opt/northpole/.grok/config.toml
 ssh root@195.63.225.33 'cd /opt/northpole && docker compose up -d --build'
 ```
 

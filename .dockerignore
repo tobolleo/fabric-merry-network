@@ -1,5 +1,6 @@
 .git
-.grok
+.grok/*
+!.grok/config.toml
 **/node_modules
 **/dist
 **/.vite

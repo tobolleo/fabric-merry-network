@@ -53,7 +53,8 @@ function select(id) {
 
 async function refresh() {
   try {
-    ui.snapshot = evaluate(await data.loadTopology());
+    const topology = await data.loadTopology();
+    ui.snapshot = topology.summary ? topology : evaluate(topology);
     ui.error = null;
   } catch (error) {
     ui.error = error.message;
@@ -167,7 +168,7 @@ function renderDetail(s) {
     })
     .join("");
   const kids = s.devices.filter((x) => x.dependencies.some((dep) => dep.parentId === d.id)).map((x) => x.id);
-  const broken = d.observed !== "up";
+  const broken = d.observed != null ? d.observed !== "up" : d.effective === "down";
   panel.innerHTML = `
     <div class="detail-head">
       <div>
@@ -181,7 +182,7 @@ function renderDetail(s) {
     </div>
     <div class="detail-state"><span class="pill ${d.effective}">${icon(d.effective)}${STATE_NAMES[d.effective]}</span><span class="muted">${deviceNote(d, s)}</span></div>
     <dl>
-      <div><dt>Pozorovaný stav</dt><dd>${STATE_NAMES[d.observed]}</dd></div>
+      ${d.observed != null ? `<div><dt>Pozorovaný stav</dt><dd>${STATE_NAMES[d.observed]}</dd></div>` : ""}
       <div><dt>Efektivní stav</dt><dd>${STATE_NAMES[d.effective]}</dd></div>
       <div><dt>Okrsek</dt><dd>${esc(segmentNames.get(d.segment) ?? d.segment)}</dd></div>
     </dl>

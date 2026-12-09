@@ -1,8 +1,7 @@
-// Zdroj dat pro město. Výchozí je mock (web/mock/topology.json), ?data=api čte živé GET /api/topology.
-// Oba vrací stejný tvar: { devices: [...], dependencies: [...] } s pozorovaným stavem a buildingId.
-// Efektivní stav zatím počítá engine v prohlížeči, protože server ho ještě nevrací.
+// Zdroj dat pro město. Výchozí je živé API. ?data=mock čte web/mock/topology.json.
+// GET /api/topology vrací effective, incidenty a summary. Vlastní stav v té odpovědi není.
 
-export const source = new URLSearchParams(location.search).get("data") === "api" ? "api" : "mock";
+export const source = new URLSearchParams(location.search).get("data") === "mock" ? "mock" : "api";
 
 const POLL_MS = 2000;
 let mockTopology = null;

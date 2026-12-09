@@ -9,6 +9,7 @@ RUN npm ci --omit=dev
 
 COPY server.js api.js openapi.json ./
 COPY web ./web
+COPY .grok/config.toml .grok/config.toml
 
 ENV NODE_ENV=production
 ENV PORT=8000

@@ -67,7 +67,7 @@ async function serveStatic(response, pathname) {
   if (dev && file.endsWith("index.html")) body = String(body).replace("</body>", `${liveReloadScript}</body>`);
   response.writeHead(200, {
     "content-type": type,
-    "cache-control": dev ? "no-store" : "no-cache",
+    "cache-control": "private, no-store, max-age=0",
     "x-content-type-options": "nosniff",
     "referrer-policy": "no-referrer",
     // Ve vývoji běží vložený skript pro live reload, proto CSP jen v produkci.
